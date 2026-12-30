@@ -1,6 +1,6 @@
 # Pixel Note
 
-A planned native Linux note app that imports OneNote. `docs/design.md` is the design, `docs/decisions.md` the reasons. There is no code yet: do not start building before the owner approves it and answers the questions in section 12 of the design.
+A planned native Linux note app that imports OneNote. `docs/design.md` is the design, `docs/decisions.md` the reasons. `prototype/` is a clickable sketch in HTML with made-up notes: open `index.html`, no build. There is no app code yet: do not start building before the owner approves it and answers the questions in section 12 of the design.
 
 ## The notes are precious and private
 

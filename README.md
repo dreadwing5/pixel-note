@@ -2,7 +2,9 @@
 
 A note app for Linux that lets you search your own handwriting. An open source take on OneNote, in the same pixel style as [Pixel PDF](https://github.com/dreadwing5/pixel-pdf).
 
-**Status: planned. Nothing is built yet, there is only a [design](docs/design.md).**
+**Status: planned. The app is not built yet. There is a [design](docs/design.md) and a prototype you can click through.**
+
+![Searching handwriting in the prototype](docs/search.gif)
 
 ## Why
 
@@ -21,6 +23,12 @@ So I'm trying to make an open source version of it. I know there are much better
 
 It will be packaged for Linux. I have no plans for Windows. Let's see what happens in the future: I can't promise anything, but if this keeps me interested, I'll keep working on it.
 
+## Try the prototype
+
+Download this repo and open `prototype/index.html` in a browser. The notes in it are made up, nothing is saved, and it sends nothing anywhere. You can search, draw, type, move text, erase, bring over a sample export and see its report, and switch between the light and the dark theme.
+
+It shows how the app could look and work. It does not read handwriting (it knows what its sample says), has no AI in it and cannot open OneNote files.
+
 ## Read more
 
 - [docs/design.md](docs/design.md): how it could work, what was tested, and the questions still open
@@ -32,4 +40,4 @@ The design was written with Claude Opus 5.6, and the app will be made with AI to
 
 ## Licence
 
-[MIT](LICENSE)
+[MIT](LICENSE). The prototype uses icons from [pixelarticons](https://github.com/halfmage/pixelarticons) (MIT) and fonts whose licences are in `prototype/fonts/LICENSE.txt`.

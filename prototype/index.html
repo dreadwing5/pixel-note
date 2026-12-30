@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dusk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pixel Note: prototype</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Icons: pixelarticons, MIT, https://github.com/halfmage/pixelarticons -->
+  <svg hidden>
+    <symbol id="i-again" viewBox="0 0 24 24"><path d="M13 20H9V18H13V20ZM19 16H21V18H19V20H17V18H15V16H17V8H19V16ZM9 18H7V16H9V18ZM7 6H9V8H7V16H5V8H3V6H5V4H7V6ZM15 16H13V14H15V16ZM23 16H21V14H23V16ZM3 10H1V8H3V10ZM11 10H9V8H11V10ZM17 8H15V6H17V8ZM15 6H11V4H15V6Z"/></symbol>
+    <symbol id="i-area" viewBox="0 0 24 24"><path d="M8 2H6v4H2v2h14v14h2v-4h4v-2h-4V6H8V2zm0 8H6v8h8v-2H8v-6z"/></symbol>
+    <symbol id="i-ask" viewBox="0 0 24 24"><path d="M20 2H2v20h2V4h16v12H6v2H4v2h2v-2h16V2h-2zM6 7h12v2H6V7zm8 4H6v2h8v-2z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M18 6h2v2h-2V6zm-2 4V8h2v2h-2zm-2 2v-2h2v2h-2zm-2 2h2v-2h-2v2zm-2 2h2v-2h-2v2zm-2 0v2h2v-2H8zm-2-2h2v2H6v-2zm0 0H4v-2h2v2z"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5h2v2H5V5zm4 4H7V7h2v2zm2 2H9V9h2v2zm2 0h-2v2H9v2H7v2H5v2h2v-2h2v-2h2v-2h2v2h2v2h2v2h2v-2h-2v-2h-2v-2h-2v-2zm2-2v2h-2V9h2zm2-2v2h-2V7h2zm0 0V5h2v2h-2z"/></symbol>
+    <symbol id="i-contents" viewBox="0 0 24 24"><path d="M2 11V5h6v6H2zm4-2V7H4v2h2zm16-4H10v2h12V5zm0 4H10v2h12V9zm-12 4h12v2H10v-2zm12 4H10v2h12v-2zM2 13v6h6v-6H2zm4 2v2H4v-2h2z"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><path d="M4 2h11v2H6v13H4V2zm4 4h12v16H8V6zm2 2v12h8V8h-8z"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M7 8H5v2h2v2h2v2h2v2h2v-2h2v-2h2v-2h2V8h-2v2h-2v2h-2v2h-2v-2H9v-2H7V8z"/></symbol>
+    <symbol id="i-draw" viewBox="0 0 24 24"><path d="M18 2h-2v2h-2v2h-2v2h-2v2H8v2H6v2H4v2H2v6h6v-2h2v-2h2v-2h2v-2h2v-2h2v-2h2V8h2V6h-2V4h-2V2zm0 8h-2v2h-2v2h-2v2h-2v2H8v-2H6v-2h2v-2h2v-2h2V8h2V6h2v2h2v2zM6 16H4v4h4v-2H6v-2z"/></symbol>
+    <symbol id="i-erase" viewBox="0 0 24 24"><path d="M12 2h6v2h-6zM10 4h2v2h-2zM18 4h2v2h-2zM8 6h2v2h-2zM20 6h2v2h-2zM6 8h2v2h-2zM10 8h2v2h-2zM20 8h2v2h-2zM4 10h2v2h-2zM12 10h2v2h-2zM18 10h2v2h-2zM2 12h2v2h-2zM14 12h4v2h-4zM2 14h2v2h-2zM14 14h2v2h-2zM4 16h2v2h-2zM12 16h2v2h-2zM6 18h6v2h-6zM4 22h18v2h-18z"/></symbol>
+    <symbol id="i-find" viewBox="0 0 24 24"><path d="M6 2h8v2H6V2zM4 6V4h2v2H4zm0 8H2V6h2v8zm2 2H4v-2h2v2zm8 0v2H6v-2h8zm2-2h-2v2h2v2h2v2h2v2h2v-2h-2v-2h-2v-2h-2v-2zm0-8h2v8h-2V6zm0 0V4h-2v2h2z"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M4 4h6v2H4zm0 14h16v2H4zM20 8h2v10h-2zM2 6h2v12H2zm8 0h10v2H10z"/></symbol>
+    <symbol id="i-highlight" viewBox="0 0 24 24"><path d="M14 0h4v2h-4zM12 2h2v2h-2zM18 2h2v2h-2zM10 4h2v2h-2zM20 4h2v2h-2zM8 6h2v2h-2zM20 6h2v2h-2zM6 8h2v2h-2zM18 8h2v2h-2zM6 10h4v2h-4zM16 10h2v2h-2zM4 12h2v2h-2zM10 12h2v2h-2zM14 12h2v2h-2zM4 14h2v2h-2zM12 14h2v2h-2zM2 16h10v2h-10zM2 20h20v2h-20zM2 22h20v2h-20z"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M4 11h16v2H4z"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M6 2h8v2h-2v2h-2V4H6V2ZM4 6V4h2v2H4Zm0 10H2V6h2v10Zm2 2H4v-2h2v2Zm2 2H6v-2h2v2Zm10 0v2H8v-2h10Zm2-2v2h-2v-2h2Zm-2-4h2v4h2v-8h-2v2h-2v2Zm-6 0v2h6v-2h-6Zm-2-2h2v2h-2v-2Zm0 0V6H8v6h2Z"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><path d="M1 9h6v6H1V9zm2 2v2h2v-2H3zm6-2h6v6H9V9zm2 2v2h2v-2h-2zm6-2h6v6h-6V9zm2 2v2h2v-2h-2z"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M8 5v2h2V5H8zm4 4V7h-2v2h2zm2 2V9h-2v2h2zm0 2h2v-2h-2v2zm-2 2v-2h2v2h-2zm0 0h-2v2h2v-2zm-4 4v-2h2v2H8z"/></symbol>
+    <symbol id="i-notes" viewBox="0 0 24 24"><path d="M3 2h18v14h-2v2h-2v-2h-2v2h2v2h-2v2H3V2zm2 2v16h8v-6h6V4H5z"/></symbol>
+    <symbol id="i-page" viewBox="0 0 24 24"><path d="M5 3H3v18h18V3H5zm14 2v14H5V5h14zm-2 2H7v2h10V7zM7 11h10v2H7v-2zm7 4H7v2h7v-2z"/></symbol>
+    <symbol id="i-pan" viewBox="0 0 24 24"><path d="M13 2h2v2h2v2h-4v5h5V7h2v2h2v2h2v2h-2v2h-2v2h-2v-4h-5v5h4v2h-2v2h-2v2h-2v-2H9v-2H7v-2h4v-5H6v4H4v-2H2v-2H0v-2h2V9h2V7h2v4h5V6H7V4h2V2h2V0h2v2Z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7V4z"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M16 5v2h-2V5h2zm-4 4V7h2v2h-2zm-2 2V9h2v2h-2zm0 2H8v-2h2v2zm2 2v-2h-2v2h2zm0 0h2v2h-2v-2zm4 4v-2h-2v2h2z"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="M16 4h-2v2h2v2H6v2H4v8h2v2h6v-2H6v-8h10v2h-2v2h2v-2h2v-2h2V8h-2V6h-2V4z"/></symbol>
+    <symbol id="i-remove" viewBox="0 0 24 24"><path d="M16 2v4h6v2h-2v14H4V8H2V6h6V2h8zm-2 2h-4v2h4V4zm0 4H6v12h12V8h-4zm-5 2h2v8H9v-8zm6 0h-2v8h2v-8z"/></symbol>
+    <symbol id="i-select" viewBox="0 0 24 24"><path d="M4 0h2v2h-2zM4 2h4v2h-4zM4 4h2v2h-2zM8 4h2v2h-2zM4 6h2v2h-2zM10 6h2v2h-2zM4 8h2v2h-2zM12 8h2v2h-2zM4 10h2v2h-2zM14 10h2v2h-2zM4 12h2v2h-2zM16 12h2v2h-2zM4 14h2v2h-2zM12 14h8v2h-8zM4 16h2v2h-2zM8 16h2v2h-2zM14 16h2v2h-2zM4 18h4v2h-4zM10 18h2v2h-2zM16 18h2v2h-2zM4 20h2v2h-2zM10 20h2v2h-2zM16 20h2v2h-2zM12 22h4v2h-4z"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 11v2h12v2h2v-2h2v-2h-2V9h-2v2H4zm10-4h2v2h-2V7zm0 0h-2V5h2v2zm0 10h2v-2h-2v2zm0 0h-2v2h2v-2z"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M3 5h10v2H3V5Zm10-2h4v6h-4V3Zm4 2h4v2h-4V5ZM3 11h2v2H3v-2Zm2-2h4v6H5V9Zm4 2h12v2H9v-2ZM3 17h8v2H3v-2Zm8-2h4v6h-4v-6Zm4 2h6v2h-6v-2Z"/></symbol>
+    <symbol id="i-shelf" viewBox="0 0 24 24"><path d="M8 2h12v20H4V2h4zm4 8h-2v2H8V4H6v16h12V4h-4v8h-2v-2z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><path d="M13 3h-2v2h2V3zm4 2h2v2h-2V5zm-6 6h2v2h-2v-2zm-8 0h2v2H3v-2zm18 0h-2v2h2v-2zM5 5h2v2H5V5zm14 14h-2v-2h2v2zm-8 2h2v-2h-2v2zm-4-2H5v-2h2v2zM9 7h6v2H9V7zm0 8H7V9h2v6zm0 0v2h6v-2h2V9h-2v6H9z"/></symbol>
+    <symbol id="i-text" viewBox="0 0 24 24"><path d="M2 2h20v2h-20zM2 4h2v2h-2zM10 4h4v2h-4zM20 4h2v2h-2zM10 6h4v2h-4zM10 8h4v2h-4zM10 10h4v2h-4zM10 12h4v2h-4zM10 14h4v2h-4zM10 16h4v2h-4zM10 18h4v2h-4zM8 20h8v2h-8z"/></symbol>
+    <symbol id="i-tips" viewBox="0 0 24 24"><path d="M8 2h8v2H8V2ZM6 6V4h2v2H6Zm0 6H4V6h2v6Zm2 2H6v-2h2v2Zm8 0v4H8v-4h2v2h4v-2h2Zm2-2v2h-2v-2h2Zm0-6h2v6h-2V6Zm0 0V4h-2v2h2Zm-2 14H8v2h8v-2Z" /></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 4h2v2H8V4zm10 6V8H8V6H6v2H4v2h2v2h2v2h2v-2H8v-2h10zm0 8v-8h2v8h-2zm0 0v2h-6v-2h6z"/></symbol>
+  </svg>
+  <nav class="rail" id="rail" aria-label="Panels"></nav>
+  <aside id="panel" hidden></aside>
+  <main>
+    <header class="bar" id="bar"></header>
+    <div class="strip float" id="strip" hidden></div>
+    <div class="glass" id="finder" hidden></div>
+    <section class="desk" id="desk"></section>
+  </main>
+  <dialog id="dialog"></dialog>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <script src="hand.js"></script>
+  <script src="notes.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

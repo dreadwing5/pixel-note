@@ -1,6 +1,6 @@
 # Pixel Note: design
 
-Status: proposal, 30 December 2026. No code exists yet.
+Status: proposal, 30 December 2026. No app code exists yet, only a [prototype](../prototype/index.html) of the screens.
 
 **Verified** means I read the source or ran it. **Assumed** means I did not. Tests used only public sample files, never your notes.
 
@@ -159,10 +159,23 @@ Linux only. Windows is not planned.
 
 - **Same stack as Pixel PDF:** C# on .NET 10 with Native AOT, GTK 4 and libadwaita through GirCore, installed in the home folder. I found no reason to change it. GTK reports [pen pressure](https://docs.gtk.org/gdk4/enum.AxisUse.html), and the GirCore version in use has the pen classes.
 - **New code:** Pixel PDF stores pen strokes without pressure, so the ink canvas is new. Its PDF engine can draw printouts sharply.
-- **Look:** Pixel PDF's Dusk and Lo-fi themes, its fonts, icons and the pixel cat. Your default for new apps is Space Kickers; I took "same art style" to mean the Pixel apps. Note paper stays light in Lo-fi, because imported ink was chosen for light paper.
+- **Look:** Pixel PDF's Dusk and Lo-fi themes, its fonts, icons and the pixel cat, as the owner asked. Note paper stays light in Lo-fi, because imported ink was chosen for light paper.
 - **Sharing code:** copy the theme, style and `Ui/Pixel` files first. Make a shared library once both apps are stable.
 - **Three parts:** `PixelNote.Import` (no UI, also a command-line tool), `PixelNote.Notes` (model and files) and the app.
 - **Repo:** on GitHub under the MIT licence. For now it holds only this design.
+
+### What the prototype proposes
+
+Open `prototype/index.html` in a browser. It is a sketch with made-up notes; none of its code goes into the app.
+
+- **Search comes first.** The shelf has one large field under the picture. Ctrl+F opens the same field anywhere.
+- **Results show your own ink**, cut out of the page, not the text that was read. You see at once whether a match is right. Words the app is unsure about are listed apart, under "Not sure about these".
+- **Typing never moves the page.** The Find button, Enter or a click on a result does.
+- **One field for finding and asking.** A question gets an answer with links to the pages it came from.
+- **A page looks like paper** in both themes, with the title and date on top and everything else where you put it.
+- **The tools are those of Pixel PDF.** Colours and sizes hide when they are not used, finished text can be dragged, and a closed side panel still marks which one it was. Marking an area can copy handwriting as text.
+- **To-dos of all notebooks** are together in one panel.
+- **The import ends with its report:** strokes in OneNote against strokes saved, for every page, and the reason wherever something is missing.
 
 ## 10. Milestones
 
@@ -196,5 +209,5 @@ After milestone 3 your notes are safe and readable in a browser, even if the app
 4. **Are any sections locked with a password?** Unlock them in OneNote and remove the password before exporting.
 5. **Do you need old page versions and deleted pages?** I would leave them out and keep the originals.
 6. **Where should notebooks live?** I suggest one folder, included in a backup.
-7. **Is the Pixel look right**, instead of Space Kickers?
+7. **Does the prototype work the way you want?** What is missing or in the way?
 8. **Build, or adopt?** oxnote is the closest open project, but it is young and not native C#. If you mainly want to read old notes, milestones 1 to 3 plus a browser may be enough.

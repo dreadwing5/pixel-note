@@ -2,6 +2,16 @@
 
 What was chosen, why, what it costs, and when to look at it again. Newest first. These are **proposed** and wait for the owner's approval; `design.md` has the evidence.
 
+## 2026-12-30: A prototype in HTML, before any app code
+
+**Decision.** The screens are tried out as a small web page in `prototype/`, with made-up notes. It is not the start of the app and none of its code is kept.
+
+**Why.** The owner asked for a design or prototype only, in the style and with the ideas of Pixel PDF. A web page can be clicked through without building anything, and is quick to change.
+
+**Trade-off.** It cannot show how a real pen feels in GTK, or how well handwriting is read. The pictures, colours and icons are copies and do not follow Pixel PDF by themselves.
+
+**Revisit when** the app has the same screens. Then the prototype can go.
+
 ## 2026-12-30: MIT licence, Linux only
 
 **Decision.** Open source under MIT, packaged for Linux. No Windows version is planned.
@@ -40,4 +50,4 @@ What was chosen, why, what it costs, and when to look at it again. Newest first.
 
 **Trade-off.** The page canvas and pen input with pressure are new work.
 
-**Revisit when** the owner prefers the Space Kickers look, which is the default for new apps.
+**Revisit when** the owner wants another look.
