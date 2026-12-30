@@ -53,8 +53,6 @@ This is how searching handwriting could look, in the prototype:
 
 ![Searching handwriting in the prototype](docs/search.gif)
 
-It is for Linux only. I have no plans for Windows. Let's see what happens in the future: I can't promise anything, but if this keeps me interested, I'll keep working on it.
-
 ## Install
 
 There is no release yet. On Ubuntu 24.04 or later, with the .NET 10 SDK (`dotnet-sdk-aot-10.0`):
@@ -77,6 +75,8 @@ It goes into your home folder and needs no password. `./install.sh --remove` tak
 ## Made with AI
 
 To be honest, the design and the art style are mine, and everything else was done by Claude Opus 5.6. So that's 99% Claude. I just did the 1%, because I'm a dumb human.
+
+Why C#? It's my daily driver at work, and I love using it.
 
 But I'm going to read the whole code. That's my goal for 2027. A lot of people called me out when I shared my personal website, and I took it to heart. So this is my principle now: I make a prototype, and then I learn everything about it. Making things is not the same as learning, and we humans need to adapt and learn a lot too.
 
