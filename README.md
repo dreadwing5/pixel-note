@@ -6,7 +6,7 @@ If you like cats like me, and taking notes, you may want to check this app out. 
 
 **Status: the note app works and is new. Importing from OneNote and searching handwriting are planned, not built.**
 
-![A page with typed notes, lists, highlighting and shapes](docs/page.png)
+![A page being written by hand, with a photo of Linus Torvalds and his middle finger, the Claude star and a cat](docs/pixel-note.gif)
 
 ## Why I made it
 
@@ -28,30 +28,29 @@ I hope this inspires you to make whatever Windows alternative you have been thin
 
 ## What it does
 
-- **Write by hand** with a fountain pen, ballpoint, pencil or highlighter. The pen's pressure counts.
-- **Erase** whole strokes or just a part. **Lasso** anything to move, resize, recolour or copy it.
-- **Shapes:** draw one and hold still, and it becomes a clean line, circle or box.
-- **Type anywhere:** titles, headings, bullets, numbers, to-dos, and any font on your PC. Typing `# `, `- ` or `[] ` starts one.
-- **Tables and pictures**, also by pasting or dropping them in.
-- **Paper:** lines, grid, dots, Cornell, music, blank, or *real paper* with fibres, holes and rough edges. Any colour, and A4, A5, B5, Letter, square, wide like a screen, or a page without an end.
-- **Notebooks, sections and pages,** with bookmarks, names and drag to reorder. Ctrl+F finds typed words in all of them.
-- **Delete a page and it gets crumpled up.** It lands in a bin, so you can get it back.
-- **Export** a page, a section or a notebook as PDF or pictures, or print it.
-- **Your notes stay yours:** plain files in `~/Notes`, no account and no cloud.
+**Write and draw**
 
-![The shelf with notebooks, in the dark theme](docs/shelf.png)
+![Notes about black holes, with formulas and drawings, written by hand](docs/write.gif)
 
-## What is planned
+**Type**
 
-- **Search your handwriting**, not only typed text.
-- **Import from OneNote**, with handwriting as real pen strokes, and a report that shows nothing was lost.
-- **Backups.**
-- **Bring your own model:** a local one, Claude Code, Codex or whatever you want, like in Pixel PDF.
-- **Plugins**, so you can add what you need.
+![Typing a heading, a list, a table and to-dos](docs/type.gif)
 
-This is how searching handwriting could look, in the prototype:
+**On any paper**
 
-![Searching handwriting in the prototype](docs/search.gif)
+![The same page on a grid, on dots and on real paper](docs/paper.gif)
+
+![Für Elise, written by hand on a music sheet](docs/music.gif)
+
+**Throw it away, and get it back**
+
+![A page is crumpled up and thrown away, then brought back](docs/crumple.gif)
+
+**Dusk and Lo-fi**
+
+![Switching between the light and the dark theme](docs/themes.gif)
+
+Your notes are plain files in `~/Notes`. No account, no cloud.
 
 ## Install
 
@@ -70,7 +69,6 @@ It goes into your home folder and needs no password. `./install.sh --remove` tak
 - [docs/development.md](docs/development.md): how it is built, and how notes are stored
 - [docs/decisions.md](docs/decisions.md): what was chosen and why
 - [docs/design.md](docs/design.md): the study for the OneNote import, and the questions still open
-- `prototype/index.html`: the first sketch of the app, to click through in a browser
 
 ## Made with AI
 
