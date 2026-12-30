@@ -76,11 +76,11 @@ It goes into your home folder and needs no password. `./install.sh --remove` tak
 
 To be honest, the design and the art style are mine, and everything else was done by Claude Opus 5.6. So that's 99% Claude. I just did the 1%, because I'm a dumb human.
 
-Why C#? It's my daily driver at work, and I love using it.
-
 But I'm going to read the whole code. That's my goal for 2027. A lot of people called me out when I shared my personal website, and I took it to heart. So this is my principle now: I make a prototype, and then I learn everything about it. Making things is not the same as learning, and we humans need to adapt and learn a lot too.
 
 The idea is built, and that's the great part: I have something solid to work towards, and it will keep me motivated. If anything is wrong with it, I take full responsibility.
+
+Why C#? It's my daily driver at work, and I love using it.
 
 ## Licence
 
