@@ -16,13 +16,15 @@ But Microsoft, being Microsoft, has really poor support for Linux. And what's th
 
 <a href="https://tenor.com/view/space-force-microsoft-microsoft-update-update-fuck-gif-24955862"><img src="docs/fuck-microsoft.gif" width="420" alt="John Malkovich in Space Force, shouting: Fuck Microsoft!"></a>
 
-So I'm making my own, and it's open source. There might be other note apps that are way better than this one. This is for my own use, but it's going to be my daily driver on Ubuntu, so I'll be adding a lot to it. It's my main focus now.
-
-I hope this inspires you to make whatever Windows alternative you have been thinking about. I also made a PDF reader, [Pixel PDF](https://github.com/dreadwing5/pixel-pdf), as my alternative to Edge and Adobe Acrobat, so go check that out. I just like making cool stuff with a simple design.
+So I'm making my own, and it's open source.
 
 Congratulations OneNote, you are being open sourced.
 
 <a href="https://tenor.com/view/rogue-one-k2so-please-do-not-resist-dont-resist-star-wars-gif-22411289"><img src="https://media1.tenor.com/m/ugCW15BSaooAAAAC/rogue-one-k2so.gif" width="420" alt="The droid K-2SO in Rogue One: Please do not resist."></a>
+
+There might be other note apps that are way better than this one. This is for my own use, but it's going to be my daily driver on Ubuntu, so I'll be adding a lot to it. It's my main focus now.
+
+I hope this inspires you to make whatever Windows alternative you have been thinking about. I also made a PDF reader, [Pixel PDF](https://github.com/dreadwing5/pixel-pdf), as my alternative to Edge and Adobe Acrobat, so go check that out. I just like making cool stuff with a simple design.
 
 ## What it does
 
