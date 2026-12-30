@@ -2,6 +2,8 @@
 
 A note app for Linux to write, draw and type in, in the same pixel style as [Pixel PDF](https://github.com/dreadwing5/pixel-pdf). An open source take on OneNote.
 
+If you like cats like me, and taking notes, you may want to check this app out. It has two themes, Lo-fi and Dusk, both inspired by my own site, [dreadwing5.dev](https://dreadwing5.dev).
+
 **Status: the note app works and is new. Importing from OneNote and searching handwriting are planned, not built.**
 
 ![A page with typed notes, lists, highlighting and shapes](docs/page.png)
@@ -76,7 +78,11 @@ It goes into your home folder and needs no password. `./install.sh --remove` tak
 
 ## Made with AI
 
-The design and the app were made with Claude Opus 5.6. The idea is mine, and I take full responsibility for anything that is wrong with it.
+To be honest, the design and the art style are mine, and everything else was done by Claude Opus 5.6. So that's 99% Claude. I just did the 1%, because I'm a dumb human.
+
+But I'm going to read the whole code. That's my goal for 2027. A lot of people called me out when I shared my personal website, and I took it to heart. So this is my principle now: I make a prototype, and then I learn everything about it. Making things is not the same as learning, and we humans need to adapt and learn a lot too.
+
+The idea is built, and that's the great part: I have something solid to work towards, and it will keep me motivated. If anything is wrong with it, I take full responsibility.
 
 ## Licence
 
