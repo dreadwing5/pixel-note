@@ -6,7 +6,7 @@ If you like cats like me, and taking notes, you may want to check this app out. 
 
 **Status: the note app works and is new. Importing from OneNote and searching handwriting are planned, not built.**
 
-![A page with typed notes, lists, highlighting and shapes](docs/page.png)
+![A page being written by hand, with a photo of Linus Torvalds and his middle finger, the Claude star and a cat](docs/pixel-note.gif)
 
 ## Why I made it
 
@@ -28,12 +28,29 @@ I hope this inspires you to make whatever Windows alternative you have been thin
 
 ## What it does
 
-- **Write by hand** with a fountain pen, ballpoint, pencil or highlighter. The pen's pressure counts.
-- **Type anywhere:** headings, lists, to-dos, tables and pictures, in any font on your PC.
-- **Real paper:** lines, grid, dots, or a sheet with fibres, holes and rough edges. Delete a page and it gets crumpled up.
-- **Your notes stay yours:** plain files in `~/Notes`, no account and no cloud.
+**Write and draw**
 
-![The shelf with notebooks, in the dark theme](docs/shelf.png)
+![Notes about black holes, with formulas and drawings, written by hand](docs/write.gif)
+
+**Type**
+
+![Typing a heading, a list, a table and to-dos](docs/type.gif)
+
+**On any paper**
+
+![The same page on a grid, on dots and on real paper](docs/paper.gif)
+
+![Für Elise, written by hand on a music sheet](docs/music.gif)
+
+**Throw it away, and get it back**
+
+![A page is crumpled up and thrown away, then brought back](docs/crumple.gif)
+
+**Dusk and Lo-fi**
+
+![Switching between the light and the dark theme](docs/themes.gif)
+
+Your notes are plain files in `~/Notes`. No account, no cloud.
 
 ## Install
 
