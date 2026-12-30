@@ -4,7 +4,6 @@ A note app for Linux to write, draw and type in, in the same pixel style as [Pix
 
 If you like cats like me, and taking notes, you may want to check this app out. It has two themes, Lo-fi and Dusk, both inspired by my own site, [dreadwing5.dev](https://dreadwing5.dev).
 
-**Status: the note app works and is new. Importing from OneNote and searching handwriting are planned, not built.**
 
 ![A page being written by hand, with a photo of Linus Torvalds and his middle finger, the Claude star and a cat](docs/pixel-note.gif)
 
