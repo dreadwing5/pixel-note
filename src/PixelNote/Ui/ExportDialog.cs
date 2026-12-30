@@ -32,7 +32,7 @@ static class ExportDialog
                 if (button.Active)
                     chosen = choice;
             };
-            inside.Append(button);
+            inside.Append(button.Kept());
         }
         var answer = await Dialogs.Choose(over, "Export", "", choices.Length > 1 ? inside : null, AsPdf, (AsPictures, "Pictures"), (AsPdf, "PDF"));
         if (answer == Dialogs.Cancel)

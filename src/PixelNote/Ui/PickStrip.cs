@@ -122,6 +122,6 @@ sealed class PickStrip
         );
         // NOTE: a little later, because the line that was chosen does its work after the menu has closed.
         menu.OnClosed += (_, _) => Parts.Later(0, menu.Unparent);
-        menu.Popup();
+        menu.Kept().Popup();
     }
 }
