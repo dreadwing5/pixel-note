@@ -1,0 +1,10 @@
+bin/
+obj/
+dist/
+
+# Never in Git: notes, exports and facts about the owner's PC
+private/
+*.one
+*.onetoc2
+*.onepkg
+_import/
