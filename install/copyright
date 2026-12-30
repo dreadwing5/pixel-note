@@ -1,0 +1,10 @@
+Pixel Note: Copyright 2026 dreadwing5. MIT License, in licences/pixel-note.txt.
+
+It contains the work of others:
+
+GirCore, MIT License, https://github.com/gircore/gir.core
+.NET runtime, MIT License, https://github.com/dotnet/runtime
+pixelarticons, MIT License, https://github.com/halfmage/pixelarticons
+Fonts: see /usr/lib/pixel-note/Assets/fonts/LICENSE.txt
+
+The licences that ask for it are in the folder licences beside this file.
