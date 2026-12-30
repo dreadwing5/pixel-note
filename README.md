@@ -9,7 +9,7 @@ If you like cats like me, and taking notes, you may want to check this app out. 
 
 ## Why I made it
 
-I always wanted OneNote to be great. It has been my favourite and my main way of taking notes ever since college. That's 8 years now, even at work.
+I always wanted OneNote to be great. It has been my favourite and my main way of taking notes ever since college.
 
 But Microsoft, being Microsoft, has really poor support for Linux. And what's the point of Copilot? I don't want Copilot, I just want to search through my handwriting. Is that possible? Not properly, no. Then there is the 5 GB of OneDrive, which I ran out of long ago.
 
