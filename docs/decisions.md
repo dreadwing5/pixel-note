@@ -2,6 +2,16 @@
 
 What was chosen, why, what it costs, and when to look at it again. Newest first. These are **proposed** and wait for the owner's approval; `design.md` has the evidence.
 
+## 2026-12-30: MIT licence, Linux only
+
+**Decision.** Open source under MIT, packaged for Linux. No Windows version is planned.
+
+**Why.** The owner asked for both. MIT also fits OfficeIMO.OneNote, which is MIT.
+
+**Trade-off.** Others may close their version. People who still use Windows cannot use it.
+
+**Revisit when** the owner changes their mind.
+
 ## 2026-12-30: Read OneNote's files directly
 
 **Decision.** Import from exported `.one` and `.onepkg` files with the C# library OfficeIMO.OneNote, and our own reader for ink on top of its raw objects. Not through Microsoft's online interface.

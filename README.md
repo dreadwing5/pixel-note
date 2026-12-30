@@ -1,20 +1,35 @@
 # Pixel Note
 
-A native note app for Linux, in the style of [Pixel PDF](https://github.com/dreadwing5/pixel-pdf). Its first job is to bring over OneNote notebooks completely, with handwriting as real pen strokes, and to prove that nothing was lost.
+A note app for Linux that lets you search your own handwriting. An open source take on OneNote, in the same pixel style as [Pixel PDF](https://github.com/dreadwing5/pixel-pdf).
 
-**Status: design only. There is no code yet.**
+**Status: planned. Nothing is built yet, there is only a [design](docs/design.md).**
 
-- [docs/design.md](docs/design.md): how it will work, what was tested, the milestones, and the questions still open
+## Why
+
+I am so frustrated with OneNote. I have so much handwriting, and I can't search through it properly. It's bulky, and 5 GB of OneDrive, seriously? I ran out of that long ago.
+
+So I'm trying to make an open source version of it. I know there are much better solutions out there, this is just for my own use case. But with AI we can now make our own software.
+
+## What is planned
+
+- **Search your handwriting**, not only typed text.
+- **Import from OneNote**, with handwriting as real pen strokes, and a report that shows nothing was lost.
+- **Your notes stay yours:** plain files in a folder, no account and no cloud.
+- **Bring your own model:** a local one, Claude Code, Codex or whatever you want, like in Pixel PDF.
+- **Plugins**, so you can add what you need.
+- **Pixel art**, like the rest of my apps.
+
+It will be packaged for Linux. I have no plans for Windows. Let's see what happens in the future: I can't promise anything, but if this keeps me interested, I'll keep working on it.
+
+## Read more
+
+- [docs/design.md](docs/design.md): how it could work, what was tested, and the questions still open
 - [docs/decisions.md](docs/decisions.md): what is proposed and why
-- [CLAUDE.md](CLAUDE.md): rules for working on it
 
-## In short
+## Made with AI
 
-- C# on .NET 10 with Native AOT, GTK 4 and libadwaita, like Pixel PDF.
-- It reads OneNote's own files on this PC. It never signs in to an account.
-- A notebook is a plain folder. Every page also has a copy that opens in any browser.
-- Each import ends with a report that counts every stroke, picture, table and file, before and after.
+The design was written with Claude Opus 5.6, and the app will be made with AI too. The idea is mine, and I take full responsibility for anything that is wrong with it.
 
-## Next step
+## Licence
 
-Milestone 1: a command-line tool that reads one real section and prints only counts. If strokes or pen pressure do not balance, the plan changes before anything else is built. It waits for the answers to the questions at the end of the design.
+[MIT](LICENSE)

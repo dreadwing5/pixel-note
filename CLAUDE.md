@@ -11,6 +11,6 @@ A planned native Linux note app that imports OneNote. `docs/design.md` is the de
 ## Working agreements
 
 - Same rules as Pixel PDF (`../pixel-pdf/CLAUDE.md`): native only, C#, small, two themes (Dusk and Lo-fi), its code and comment guidelines.
-- The repo is private. Do not make it public, and do not push to or merge into `main`, without the owner's approval.
+- The code is meant to be open source under MIT. Do not change who can see the repo, and do not push to or merge into `main`, without the owner's approval.
 - Commit atomically and only when asked. Name branches `<type>/<short-description>`.
 - Record trade-offs in `docs/decisions.md`, newest first.

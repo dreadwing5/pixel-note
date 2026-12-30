@@ -6,7 +6,9 @@ Status: proposal, 30 December 2026. No code exists yet.
 
 ## 1. Goal and answer
 
-Pixel Note is a native Linux note app in the style of Pixel PDF. Its first job is to bring over all your OneNote notebooks: handwriting above all, then text, images, tables, attachments, audio, tags, page layout and the notebook, section and page tree.
+Pixel Note is a native Linux note app in the style of Pixel PDF. It exists for one reason above all: **searching handwriting**, which OneNote does not do well enough for its owner, without a bulky program or a full OneDrive.
+
+Its first job is to bring over all your OneNote notebooks: handwriting above all, then text, images, tables, attachments, audio, tags, page layout and the notebook, section and page tree.
 
 **Handwriting can come over as real strokes with pen pressure, on Linux.** The way is to read the OneNote section files (`.one`) directly. On one public sample I recovered all 252 strokes, every one with pressure. Your own files are not tested yet.
 
@@ -135,13 +137,23 @@ Expected gaps at first: locked sections, editable equations (kept as text), OneN
 
 **In:**
 - Import from a folder, ZIP, `.one` or `.onepkg`, with the report.
-- Notebook, section and page tree, with search.
+- Notebook, section and page tree, with search in typed text and handwriting.
 - Pages on a free canvas that match OneNote's layout, with zoom.
 - Pen with pressure, highlighter, eraser, select and move, undo.
 - Text boxes with basic formatting, lists, to-do tags and pasted images.
 - Export a page or section to PDF.
 
-**Out, for now:** sync, phone or web versions, sharing, writing `.one` files, audio recording (imported audio opens in your player), handwriting recognition, table and equation editing, and Xournal++ export.
+**Out, for now:** sync, phone or web versions, sharing, writing `.one` files, audio recording (imported audio opens in your player), table and equation editing, and Xournal++ export.
+
+### Wanted, not designed yet
+
+These came from the owner after the study above. Nothing about them was tested.
+
+- **Searching handwriting.** OneNote's own recognition is imported where a file has it, but new ink and many old pages have none. Pixel Note then needs recognition of its own on this PC. Pixel PDF's recogniser is made for print and is not expected to read handwriting, so finding a model that does is a study of its own, **before milestone 4**.
+- **Bring your own model.** Ask questions about your notes with a local model, Claude Code, Codex or Antigravity. Pixel PDF's `Ask/Helpers` can be copied. As there, a cloud model gets only what a question is about.
+- **Plugins.** Native AOT cannot load C# code at run time, so a plugin would be a separate program that talks to Pixel Note, or a script. To be decided once the first version works.
+
+Linux only. Windows is not planned.
 
 ## 9. Stack and look
 
@@ -150,14 +162,14 @@ Expected gaps at first: locked sections, editable equations (kept as text), OneN
 - **Look:** Pixel PDF's Dusk and Lo-fi themes, its fonts, icons and the pixel cat. Your default for new apps is Space Kickers; I took "same art style" to mean the Pixel apps. Note paper stays light in Lo-fi, because imported ink was chosen for light paper.
 - **Sharing code:** copy the theme, style and `Ui/Pixel` files first. Make a shared library once both apps are stable.
 - **Three parts:** `PixelNote.Import` (no UI, also a command-line tool), `PixelNote.Notes` (model and files) and the app.
-- **Repo:** private, on GitHub. For now it holds only this design.
+- **Repo:** on GitHub under the MIT licence. For now it holds only this design.
 
 ## 10. Milestones
 
 1. **Prove the import on one real notebook.** A command-line tool reads one section file and one exported notebook, and prints counts only. **Stop here if strokes or pressure do not balance**, and move to the fallback.
 2. **Save and report.** The folder format, the completeness report and `page.html`. You compare 20 pages with OneNote.
 3. **Import all notebooks.** Fix or list every gap. Only now is it safe to give up Windows.
-4. **Viewer.** Tree, canvas, themes, search.
+4. **Viewer.** Tree, canvas, themes, search, with handwriting if the study before it finds a model that reads it.
 5. **Pen.** Pressure ink, eraser, select, undo.
 6. **Text.** Typing, lists, tags, images, PDF export. This completes the first version.
 
@@ -173,6 +185,7 @@ After milestone 3 your notes are safe and readable in a browser, even if the app
 | Notes that never synced | Check the old Windows installation before erasing it |
 | Very large notebooks use too much memory | Import one section at a time; read images from disk when needed |
 | A library update changes results | Pin the version; run public samples with known counts as tests |
+| No model on this PC reads the owner's handwriting well enough | Study it early, on samples; search what OneNote recognised meanwhile |
 | Pixel Note turns into a long project | Milestones 1 to 3 are useful alone |
 
 ## 12. Questions for you
