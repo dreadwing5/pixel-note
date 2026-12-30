@@ -18,15 +18,13 @@ So I'm making my own, and it's open source. There might be other note apps that 
 
 I have ditched Windows completely. The C drive gets nuked next, and then I'm finally Windows free.
 
-Fuck Windows, let's open source everything.
-
 <a href="https://tenor.com/view/space-force-microsoft-microsoft-update-update-fuck-gif-24955862"><img src="docs/fuck-microsoft.gif" width="420" alt="John Malkovich in Space Force, shouting: Fuck Microsoft!"></a>
+
+I hope this inspires you to make whatever Windows alternative you have been thinking about. I also made a PDF reader, [Pixel PDF](https://github.com/dreadwing5/pixel-pdf), as my alternative to Edge and Adobe Acrobat, so go check that out. I just like making cool stuff with a simple design.
 
 Congratulations, you are being open sourced.
 
 <a href="https://tenor.com/view/rogue-one-k2so-please-do-not-resist-dont-resist-star-wars-gif-22411289"><img src="https://media1.tenor.com/m/ugCW15BSaooAAAAC/rogue-one-k2so.gif" width="420" alt="The droid K-2SO in Rogue One: Please do not resist."></a>
-
-I hope this inspires you to make whatever Windows alternative you have been thinking about. I also made a PDF reader, [Pixel PDF](https://github.com/dreadwing5/pixel-pdf), as my alternative to Edge and Adobe Acrobat, so go check that out. I just like making cool stuff with a simple design.
 
 ## What it does
 
@@ -55,8 +53,6 @@ This is how searching handwriting could look, in the prototype:
 
 ![Searching handwriting in the prototype](docs/search.gif)
 
-It is for Linux only. I have no plans for Windows. Let's see what happens in the future: I can't promise anything, but if this keeps me interested, I'll keep working on it.
-
 ## Install
 
 There is no release yet. On Ubuntu 24.04 or later, with the .NET 10 SDK (`dotnet-sdk-aot-10.0`):
@@ -83,6 +79,8 @@ To be honest, the design and the art style are mine, and everything else was don
 But I'm going to read the whole code. That's my goal for 2027. A lot of people called me out when I shared my personal website, and I took it to heart. So this is my principle now: I make a prototype, and then I learn everything about it. Making things is not the same as learning, and we humans need to adapt and learn a lot too.
 
 The idea is built, and that's the great part: I have something solid to work towards, and it will keep me motivated. If anything is wrong with it, I take full responsibility.
+
+Why C#? It's my daily driver at work, and I love using it.
 
 ## Licence
 
