@@ -18,8 +18,6 @@ So I'm making my own, and it's open source. There might be other note apps that 
 
 I have ditched Windows completely. The C drive gets nuked next, and then I'm finally Windows free.
 
-Fuck Windows, let's open source everything.
-
 <a href="https://tenor.com/view/space-force-microsoft-microsoft-update-update-fuck-gif-24955862"><img src="docs/fuck-microsoft.gif" width="420" alt="John Malkovich in Space Force, shouting: Fuck Microsoft!"></a>
 
 Congratulations, you are being open sourced.
