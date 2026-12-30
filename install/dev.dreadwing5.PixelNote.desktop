@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Pixel Note
+GenericName=Notes
+Comment=Write, draw and type in notebooks
+Exec=pixel-note
+Icon=dev.dreadwing5.PixelNote
+Categories=Office;GTK;
+Keywords=notes;notebook;handwriting;draw;pen;
+StartupWMClass=dev.dreadwing5.PixelNote
+StartupNotify=true

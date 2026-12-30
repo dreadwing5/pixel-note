@@ -1,0 +1,65 @@
+using PixelNote.Data;
+
+namespace PixelNote.Ui;
+
+/// <summary>The few choices there are. Every change counts at once.</summary>
+static class SettingsDialog
+{
+    const int Wide = 480,
+        Room = 24;
+
+    public static void Show(Gtk.Window over, Action<string> useFolder)
+    {
+        var all = Parts.Down(6, Parts.Words("Theme", "section"));
+        (all.MarginStart, all.MarginEnd, all.MarginTop, all.MarginBottom) = (Room, Room, 8, Room);
+        Gtk.CheckButton? first = null;
+        foreach (var (scheme, name) in new[] { (Theme.Dusk, "Dusk"), (Theme.LoFi, "Lo-fi") })
+        {
+            var button = Gtk.CheckButton.NewWithLabel(name);
+            button.SetGroup(first);
+            first ??= button;
+            button.Active = Theme.Now == scheme;
+            button.OnToggled += (_, _) =>
+            {
+                if (button.Active && Theme.Now != scheme)
+                    Theme.Switch();
+            };
+            all.Append(button);
+        }
+
+        var tools = Parts.Words("Drawing and typing", "section");
+        tools.MarginTop = 14;
+        var hide = Gtk.CheckButton.NewWithLabel("Hide colours and sizes when not in use");
+        hide.Active = Store.Settings.HideTools;
+        hide.OnToggled += (_, _) =>
+        {
+            Store.Settings.HideTools = hide.Active;
+            Store.SaveSettings();
+        };
+        all.Append(tools);
+        all.Append(hide);
+        all.Append(Parts.Wrapped("Click the tool again to bring them back.", "quiet", "small"));
+
+        var where = Parts.Words("Notes folder", "section");
+        where.MarginTop = 14;
+        var path = Parts.Words(Store.Settings.Root);
+        (path.Hexpand, path.Ellipsize, path.TooltipText) = (true, Pango.EllipsizeMode.Start, Store.Settings.Root);
+        var change = Gtk.Button.NewWithLabel("Change");
+        change.OnClicked += (_, _) =>
+            Parts.Go(
+                async () =>
+                {
+                    if (await Dialogs.PickFolder(over, "Where your notes are", Store.Settings.Root) is not { } folder || folder == Store.Settings.Root)
+                        return;
+                    useFolder(folder);
+                    path.SetText(Store.Settings.Root);
+                    path.TooltipText = Store.Settings.Root;
+                },
+                _ => { }
+            );
+        all.Append(where);
+        all.Append(Parts.Across(12, path, change));
+        all.Append(Parts.Wrapped("Your notes are ordinary files on this computer. Notebooks that are in the old folder stay there.", "quiet", "small"));
+        Dialogs.Sheet("Settings", all, Wide).Present(over);
+    }
+}

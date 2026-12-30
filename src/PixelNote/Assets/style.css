@@ -1,0 +1,85 @@
+window.pixel { background: @paper; color: @ink; font-size: 16px; }
+.serif { font-family: Gelasio, Georgia, serif; font-weight: 500; }
+.title { font-family: Gelasio, Georgia, serif; font-size: 22px; font-weight: 500; }
+.section { font-family: Gelasio, Georgia, serif; font-size: 18px; font-weight: 500; }
+.quiet { color: @mid; }
+.small { font-size: 14px; }
+.accent { color: @bar; font-weight: 600; }
+.strong { font-weight: 600; }
+
+button.icon, menubutton.icon > button { min-width: 44px; min-height: 44px; padding: 0; border-radius: 9px; background: none; box-shadow: none; border: none; color: @ink; }
+button.icon > image, menubutton.icon > button > image, menubutton.icon image { -gtk-icon-size: 24px; }
+button.icon:hover, menubutton.icon > button:hover, menubutton.icon > button:checked { background: @chip; color: @bar; }
+button.icon.on { background: @chip; color: @bar; }
+button.icon.closed { color: @bar; box-shadow: inset 3px 0 0 @bar; border-radius: 0; }
+button.icon:disabled { color: alpha(@mid, .5); background: none; }
+button.icon:focus-visible, button.line:focus-visible, button.cover:focus-visible { outline: 2px solid @bar; outline-offset: 2px; }
+.rail { padding: 8px 6px; }
+.panel { padding: 16px 0 0 0; }
+.panel.solid { background: @paper; }
+overlay-split-view, .sidebar-pane, .content-pane { background: none; border: none; box-shadow: none; }
+.panel .head { margin: 0 10px 0 16px; }
+
+.bar { min-height: 56px; padding: 0 8px; background: @paper; }
+.bar.clear { background: none; }
+windowcontrols > button { color: @mid; }
+
+.desk { background: @chip; }
+
+popover.menu { background: none; }
+popover.menu > contents { background: @paper; color: @ink; border: 2px solid @line; border-radius: 4px; box-shadow: 4px 4px 0 @line; padding: 4px; margin: 6px; }
+button.line { min-height: 40px; padding: 0 12px; border-radius: 2px; background: none; box-shadow: none; border: none; color: @ink; font-weight: 400; }
+button.line:hover { background: @chip; }
+button.line image { -gtk-icon-size: 24px; }
+button.line.on image:first-child { color: @bar; }
+
+.float { background: @paper; color: @ink; border: 2px solid @line; border-radius: 4px; box-shadow: 4px 4px 0 @line; }
+.strip { padding: 2px; }
+.strip button.icon { min-width: 36px; }
+box.dot { min-width: 18px; min-height: 18px; box-shadow: inset 0 0 0 1px alpha(@ink, .4); }
+button.colour.on { box-shadow: inset 0 -3px 0 @bar; border-radius: 9px 9px 0 0; }
+separator.between { margin: 6px 4px; min-width: 2px; background: @line; }
+button.stroke > box { min-width: 16px; background: @ink; }
+button.stroke.on > box { background: @bar; }
+
+entry > text > placeholder, entry placeholder { color: @mid; }
+
+scrolledwindow.list, scrolledwindow.list > viewport, listview, gridview { background: none; }
+listview > row { padding: 0; margin: 0 12px 0 0; border-radius: 9px; background: none; }
+listview > row.activatable:hover { background: @chip; }
+listview > row .item { padding: 9px 8px; }
+gridview > child { padding: 6px; border-radius: 9px; background: none; }
+gridview > child.activatable:hover { background: @chip; }
+.thumb { background: white; box-shadow: 2px 2px 0 @line; }
+.here .thumb { outline: 3px solid @bar; outline-offset: 2px; }
+.here label { color: @bar; }
+.here popover label { color: @ink; }
+.before, .before:drop(active) { box-shadow: -4px 0 0 -1px @bar; }
+.after, .after:drop(active) { box-shadow: 4px 0 0 -1px @bar; }
+box:drop(active) { box-shadow: none; }
+box:drop(active) > button.line { background: @chip; color: @bar; }
+button.line.here { background: @chip; font-weight: 600; }
+.small-icons menubutton.icon > button { min-width: 28px; min-height: 28px; }
+.finder { padding: 0 8px 0 8px; }
+
+
+.banner { border-radius: 16px; }
+button.cover { padding: 0; margin: 4px; min-width: 0; min-height: 0; border: none; border-radius: 0; background: @chip; box-shadow: 0 -4px @ink, 0 4px @ink, -4px 0 @ink, 4px 0 @ink; transition: none; }
+button.cover:hover, button.cover:focus-visible { margin: 0 4px 8px 4px; }
+button.add { min-width: 132px; min-height: 186px; margin: 4px; padding: 0; background: @chip; color: @mid; border-radius: 9px; box-shadow: none; border: none; }
+button.add:hover { color: @bar; background: @line; }
+button.add image { -gtk-icon-size: 24px; }
+.shelf button.icon, .shelf menubutton.icon > button { min-width: 32px; min-height: 32px; }
+
+
+.plate { font-family: Gelasio, Georgia, serif; font-size: 15px; font-weight: 500; background: #fffefa; color: #242329; padding: 6px 4px; box-shadow: 0 0 0 4px alpha(#242329, .25); }
+button.sample { padding: 6px; border-radius: 6px; background: none; box-shadow: none; border: none; font-weight: 400; }
+button.sample:hover { background: alpha(@ink, .10); }
+button.sample.on { box-shadow: 0 0 0 2px @bar; }
+button.cell { min-width: 24px; min-height: 24px; padding: 0; margin: 1px; border-radius: 0; background: alpha(@ink, .10); box-shadow: none; border: none; }
+button.cell.on { background: @bar; }
+menubutton.choice > button { min-height: 34px; padding: 0 8px 0 12px; border-radius: 6px; background: alpha(@ink, .10); box-shadow: none; border: none; font-weight: 400; }
+menubutton.choice > button:hover { background: alpha(@ink, .15); }
+.strip menubutton.choice { margin: 0 2px; }
+.strip menubutton.icon > button { min-width: 36px; }
+.sheet { box-shadow: 0 0 0 1px alpha(@ink, .18); }

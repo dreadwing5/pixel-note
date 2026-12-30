@@ -1,6 +1,76 @@
 # Decisions
 
-What was chosen, why, what it costs, and when to look at it again. Newest first. These are **proposed** and wait for the owner's approval; `design.md` has the evidence.
+What was chosen, why, what it costs, and when to look at it again. Newest first. The entries about the import are **proposed** and wait for the owner's approval; `design.md` has the evidence.
+
+## 2026-12-30: The note app first, the import later
+
+**Decision.** Writing, drawing, typing and organising are built first. Backups, the OneNote import and AI follow. This turns the milestones in `design.md` around.
+
+**Why.** The owner asked for a good note app first, made with the later parts in mind.
+
+**Trade-off.** The page model was made before a real OneNote page was read. The old Windows partition has to stay until the import is proven.
+
+**Revisit when** the import starts. It may need things a page cannot hold yet, such as attachments and audio.
+
+## 2026-12-30: Pages of a size, not one endless surface
+
+**Decision.** A section is a pile of pages, one below the other, each with its own paper. A page can also be endless: it grows downwards as it is filled.
+
+**Why.** Real paper, printing and PDF need a size, and it is what GoodNotes and Samsung Notes do. The endless page is there for OneNote pages, which have no size.
+
+**Trade-off.** An endless page grows down, not sideways, so a very wide OneNote page will have to be made wider when it is imported.
+
+**Revisit when** imported pages do not fit.
+
+## 2026-12-30: Our own text editor on the page
+
+**Decision.** Text and table cells are edited by our own code (`Typist`), drawn with Pango. Not by a GTK text field laid over the page.
+
+**Why.** The text looks the same while it is typed, on the finished page, in the small pictures and in a PDF, at any zoom and on ruled lines.
+
+**Trade-off.** Everything a text field does by itself had to be written: caret, selecting, undo, input methods. Screen readers cannot read the page. There is no spell check, and text from right to left was not tested.
+
+**Revisit when** one of those is needed.
+
+## 2026-12-30: Ink lies above everything else
+
+**Decision.** Texts, tables and pictures can be put before or behind each other. Ink is always on top, and a highlighter mixes with what is under it.
+
+**Why.** One writes on a picture or a table, hardly ever under it.
+
+**Trade-off.** Ink in OneNote that lies behind a picture will be seen before it.
+
+**Revisit when** imported pages look wrong because of it.
+
+## 2026-12-30: A bin instead of a question
+
+**Decision.** Nothing asks "are you sure?" when it is thrown away. It goes into `.bin` in the notes folder and stays there until the bin is emptied.
+
+**Why.** Undo is quicker than answering a question, and it also helps when the mistake is noticed late.
+
+**Trade-off.** The bin takes space until someone empties it.
+
+**Revisit when** it grows too large by itself.
+
+## 2026-12-30: No readable HTML copy of a page yet
+
+**Decision.** `page.html` from the design is not written. JSON, InkML and the pictures are.
+
+**Why.** Both formats can be read without the app, PDF export gives a copy for people, and writing a third file at every save costs time.
+
+**Trade-off.** A folder of notes cannot be looked at in a browser.
+
+**Revisit when** backups are made: a PDF or HTML beside them may be worth it.
+
+## 2026-12-30: One project, not three
+
+**Decision.** The app is one project with folders. `Notes` knows nothing of windows.
+
+**Why.** Smaller, and nothing else uses the parts yet.
+
+**Trade-off.** Nothing but care keeps `Notes` apart from the windows.
+
+**Revisit when** the import becomes a program of its own.
 
 ## 2026-12-30: A prototype in HTML, before any app code
 
