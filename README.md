@@ -16,7 +16,7 @@ But Microsoft, being Microsoft, has really poor support for Linux. And what's th
 
 <a href="https://tenor.com/view/space-force-microsoft-microsoft-update-update-fuck-gif-24955862"><img src="docs/fuck-microsoft.gif" width="420" alt="John Malkovich in Space Force, shouting: Fuck Microsoft!"></a>
 
-So I'm making my own, and it's open source.
+So I'm making my own.
 
 Congratulations OneNote, you are being open sourced.
 
