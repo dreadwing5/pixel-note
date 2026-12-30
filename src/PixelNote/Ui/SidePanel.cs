@@ -126,6 +126,7 @@ sealed class SidePanel
         open.Look("here", on);
         (open.Hexpand, open.TooltipText) = (true, section.Name);
         open.OnClicked += (_, _) => window.Open(section);
+        open.Kept();
 
         var all = section.Notebook.Sections;
         var at = all.ToList().IndexOf(section);
@@ -157,7 +158,7 @@ sealed class SidePanel
             Parts.Later(0, () => canvas.MovePage(page, section, section.Count));
             return true;
         };
-        row.AddController(drop);
+        row.AddController(drop.Kept());
         return row;
     }
 
@@ -200,7 +201,7 @@ sealed class SidePanel
             if (picture.GetPaintable() is { } seen)
                 drag.SetIcon(seen, ThumbWide / 2, ThumbWide / 2);
         };
-        row.AddController(drag);
+        row.AddController(drag.Kept());
         var drop = Gtk.DropTarget.New(GObject.Type.String, Gdk.DragAction.Move);
         // NOTE: a page let go on the left half of another goes before it, and on the right half after it.
         bool IsAfter(double x) => x > row.GetWidth() / 2.0;
@@ -224,7 +225,7 @@ sealed class SidePanel
             Parts.Later(0, () => canvas.MovePage(moved, section, to));
             return true;
         };
-        row.AddController(drop);
+        row.AddController(drop.Kept());
         return row;
     }
 

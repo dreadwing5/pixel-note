@@ -344,7 +344,7 @@ static class FontMenu
         menu.AddCssClass("menu");
         // NOTE: filled when it opens, because asking for every font takes a moment.
         menu.OnShow += (_, _) => Fill(menu, now, choose);
-        return menu;
+        return menu.Kept();
     }
 
     static void Fill(Gtk.Popover menu, string now, Action<string> choose)
@@ -379,6 +379,7 @@ static class FontMenu
                 Show(field.GetText());
         };
         field.OnActivate += (_, _) => (list.GetFirstChild() as Gtk.Button)?.Activate();
+        field.Kept();
         field.MarginBottom = 4;
         var scroller = Parts.Scrolled(list);
         scroller.SetSizeRequest(Wide, Tall);

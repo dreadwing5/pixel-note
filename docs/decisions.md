@@ -2,6 +2,16 @@
 
 What was chosen, why, what it costs, and when to look at it again. Newest first. The entries about the import are **proposed** and wait for the owner's approval; `design.md` has the evidence.
 
+## 2026-12-31: Handlers are let go of on the window's thread
+
+**Decision.** Everything that gets a handler and may go away while the app runs is marked with `Kept()`, from `Ui/Handlers.cs`. This keeps its handlers until the window's own thread frees them.
+
+**Why.** GirCore 0.8.1 frees a widget on the window's thread but its handlers on the thread of the garbage collector. When both happened at once, GLib ended the app: `invalid_closure_notify: assertion failed`. Choosing colours makes the strip of tools anew each time, so that is where it struck. With `DOTNET_GCgen0size=0x8000`, which makes the collector run all the time, the app fell over after 129 colours. With this it was still there after 700.
+
+**Trade-off.** It is easy to forget `Kept()` on something new, and it reads a private field of GirCore, so an update of GirCore can break it.
+
+**Revisit when** GirCore frees handlers on the right thread. The preview of 0.9.0 does not yet.
+
 ## 2026-12-30: The note app first, the import later
 
 **Decision.** Writing, drawing, typing and organising are built first. Backups, the OneNote import and AI follow. This turns the milestones in `design.md` around.

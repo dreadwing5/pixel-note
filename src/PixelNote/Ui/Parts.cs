@@ -17,7 +17,7 @@ static partial class Parts
         button.Valign = Gtk.Align.Center;
         button.FocusOnClick = false;
         button.OnClicked += (_, _) => act();
-        return button;
+        return button.Kept();
     }
 
     public static Gtk.MenuButton MenuIcon(string icon, string tip, Gtk.Popover menu)
@@ -39,7 +39,10 @@ static partial class Parts
         menu.AddCssClass("menu");
         menu.SetChild(Down(0, lines));
         foreach (var line in lines.OfType<Gtk.Button>())
+        {
             line.OnClicked += (_, _) => menu.Popdown();
+            line.Kept();
+        }
         return menu;
     }
 
@@ -72,7 +75,7 @@ static partial class Parts
         button.SetChild(Across(12, Picture(icon), name, Words(keys, "quiet", "small")));
         button.AddCssClass("line");
         button.OnClicked += (_, _) => act();
-        return button;
+        return button.Kept();
     }
 
     /// <summary>Changes what a line of a menu says.</summary>

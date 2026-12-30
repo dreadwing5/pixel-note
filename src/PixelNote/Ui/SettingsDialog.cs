@@ -24,7 +24,7 @@ static class SettingsDialog
                 if (button.Active && Theme.Now != scheme)
                     Theme.Switch();
             };
-            all.Append(button);
+            all.Append(button.Kept());
         }
 
         var tools = Parts.Words("Drawing and typing", "section");
@@ -37,7 +37,7 @@ static class SettingsDialog
             Store.SaveSettings();
         };
         all.Append(tools);
-        all.Append(hide);
+        all.Append(hide.Kept());
         all.Append(Parts.Wrapped("Click the tool again to bring them back.", "quiet", "small"));
 
         var where = Parts.Words("Notes folder", "section");
@@ -58,7 +58,7 @@ static class SettingsDialog
                 _ => { }
             );
         all.Append(where);
-        all.Append(Parts.Across(12, path, change));
+        all.Append(Parts.Across(12, path, change.Kept()));
         all.Append(Parts.Wrapped("Your notes are ordinary files on this computer. Notebooks that are in the old folder stay there.", "quiet", "small"));
         Dialogs.Sheet("Settings", all, Wide).Present(over);
     }

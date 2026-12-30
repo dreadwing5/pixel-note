@@ -108,7 +108,7 @@ sealed class ShelfView
         more.AddCssClass("add");
         (more.TooltipText, more.Valign, more.Halign) = ("New notebook (Ctrl+Shift+N)", Gtk.Align.Start, Gtk.Align.Start);
         more.OnClicked += (_, _) => commands.NewNotebook();
-        shelf.Append(more);
+        shelf.Append(more.Kept());
         for (var child = shelf.GetFirstChild(); child is not null; child = child.GetNextSibling())
             child.Focusable = false;
     }
@@ -126,6 +126,7 @@ sealed class ShelfView
         cover.AddCssClass("cover");
         (cover.TooltipText, cover.Halign) = ($"Open {notebook.Name}", Gtk.Align.Start);
         cover.OnClicked += (_, _) => commands.Open(notebook);
+        cover.Kept();
 
         var status = Parts.Wrapped(When.Say(LastOpened(notebook)), "quiet", "small");
         (status.Hexpand, status.MarginStart, status.MarginTop) = (true, 4, 4);

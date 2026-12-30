@@ -184,7 +184,7 @@ public sealed class Window : ICommands, INotebookCommands, IShelfCommands
         var toast = ToastOf(words);
         toast.ButtonLabel = button;
         toast.OnButtonClicked += (_, _) => act();
-        toasts.AddToast(toast);
+        toasts.AddToast(toast.Kept());
         return toast;
     }
 

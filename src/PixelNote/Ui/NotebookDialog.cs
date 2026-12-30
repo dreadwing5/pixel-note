@@ -42,6 +42,8 @@ static class NotebookDialog
         }
         done.OnClicked += (_, _) => Create();
         entry.OnActivate += (_, _) => Create();
+        done.Kept();
+        entry.Kept();
         dialog.Present(over);
         entry.GrabFocus();
     }
@@ -76,7 +78,7 @@ static class SectionDialog
                     dialog.Close();
                     choose(section);
                 };
-                list.Append(line);
+                list.Append(line.Kept());
             }
         }
         dialog.Present(over);

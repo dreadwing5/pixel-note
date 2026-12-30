@@ -18,7 +18,7 @@ static class Dialogs
         dialog.SetResponseAppearance(main, Adw.ResponseAppearance.Suggested);
         (dialog.CloseResponse, dialog.DefaultResponse, dialog.ExtraChild) = (Cancel, main, inside);
         dialog.OnResponse += (_, answer) => done.TrySetResult(answer.Response);
-        dialog.Present(over);
+        dialog.Kept().Present(over);
         inside?.GrabFocus();
         return done.Task;
     }
@@ -127,7 +127,7 @@ static class Dialogs
             if (window is not null)
                 window.OnNotify -= Watch;
         };
-        return dialog;
+        return dialog.Kept();
     }
 
     /// <summary>Shows what was thrown away, to put it back or to empty the bin.</summary>
@@ -182,6 +182,7 @@ static class Dialogs
                 },
                 _ => { }
             );
+        empty.Kept();
         Fill();
         dialog.Present(over);
     }

@@ -117,7 +117,7 @@ sealed class PaperChooser
         button.AddCssClass("sample");
         button.Look("on", kind == Paper.Kind);
         button.OnClicked += (_, _) => Set(Paper with { Kind = kind });
-        return button;
+        return button.Kept();
     }
 }
 
@@ -144,6 +144,7 @@ static class PaperDialog
             canvas.SetPaperOfAll(chooser.Paper);
             say("All pages of this section have this paper now");
         };
+        all.Kept();
         var inside = Parts.Down(18, chooser.Widget, all);
         (inside.MarginStart, inside.MarginEnd, inside.MarginTop, inside.MarginBottom) = (Room, Room, 8, Room);
         Dialogs.Sheet("Paper", inside, Wide).Present(over);
