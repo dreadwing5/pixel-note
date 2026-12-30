@@ -78,8 +78,6 @@ But I'm going to read the whole code. That's my goal for 2027. A lot of people c
 
 The idea is built, and that's the great part: I have something solid to work towards, and it will keep me motivated. If anything is wrong with it, I take full responsibility.
 
-Why C#? It's my daily driver at work, and I love using it.
-
 ## Licence
 
 [MIT](LICENSE). Icons from [pixelarticons](https://github.com/halfmage/pixelarticons) (MIT), GTK in C# through [GirCore](https://github.com/gircore/gir.core) (MIT). Font licences are in `src/PixelNote/Assets/fonts/LICENSE.txt`.
