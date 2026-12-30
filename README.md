@@ -6,11 +6,25 @@ A note app for Linux to write, draw and type in, in the same pixel style as [Pix
 
 ![A page with typed notes, lists, highlighting and shapes](docs/page.png)
 
-## Why
+## Why I made it
 
-I am so frustrated with OneNote. I have so much handwriting, and I can't search through it properly. It's bulky, and 5 GB of OneDrive, seriously? I ran out of that long ago.
+I always wanted OneNote to be great. It has been my favourite and my main way of taking notes ever since college. That's 8 years now, even at work.
 
-So I'm trying to make an open source version of it. I know there are much better solutions out there, this is just for my own use case. But with AI we can now make our own software.
+But Microsoft, being Microsoft, has really poor support for Linux. And what's the point of Copilot? I don't want Copilot, I just want to search through my handwriting. Is that possible? Not properly, no. Then there is the 5 GB of OneDrive, which I ran out of long ago.
+
+So I'm making my own, and it's open source. There might be other note apps that are way better than this one. This is for my own use, but it's going to be my daily driver on Ubuntu, so I'll be adding a lot to it. It's my main focus now.
+
+I have ditched Windows completely. The C drive gets nuked next, and then I'm finally Windows free.
+
+Fuck Windows, let's open source everything.
+
+<a href="https://tenor.com/view/space-force-microsoft-microsoft-update-update-fuck-gif-24955862"><img src="docs/fuck-microsoft.gif" width="420" alt="John Malkovich in Space Force, shouting: Fuck Microsoft!"></a>
+
+Congratulations, you are being open sourced.
+
+<a href="https://tenor.com/view/rogue-one-k2so-please-do-not-resist-dont-resist-star-wars-gif-22411289"><img src="https://media1.tenor.com/m/ugCW15BSaooAAAAC/rogue-one-k2so.gif" width="420" alt="The droid K-2SO in Rogue One: Please do not resist."></a>
+
+I hope this inspires you to make whatever Windows alternative you have been thinking about. I also made a PDF reader, [Pixel PDF](https://github.com/dreadwing5/pixel-pdf), as my alternative to Edge and Adobe Acrobat, so go check that out. I just like making cool stuff with a simple design.
 
 ## What it does
 
