@@ -1,6 +1,6 @@
 # Pixel Note: design
 
-Status: proposal, 30 December 2026. No app code exists yet, only a [prototype](../prototype/index.html) of the screens.
+Status: proposal, 30 December 2026, for the import from OneNote and what builds on it. The note app itself was built first and differs in places: [decisions.md](decisions.md) says where. The [prototype](../prototype/index.html) shows the first idea of the screens.
 
 **Verified** means I read the source or ran it. **Assumed** means I did not. Tests used only public sample files, never your notes.
 
