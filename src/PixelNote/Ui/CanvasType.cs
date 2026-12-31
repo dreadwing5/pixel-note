@@ -36,9 +36,7 @@ public sealed partial class Canvas
     const uint BlinkMs = 530;
     const double EdgeReach = 5,
         HandleAway = 6,
-        MoveSide = 24,
-        WidthWide = 4,
-        WidthHigh = 20;
+        MoveSide = 24;
 
     /// <summary>How far a new text begins over the place that was clicked, as a share of its size.</summary>
     const double Up = 0.7;
@@ -296,24 +294,13 @@ public sealed partial class Canvas
         Redraw();
     }
 
-    // ---- Moving a text, and making it wider or narrower, while the text tool is in hand ----
+    // ---- Moving a text while the text tool is in hand ----
 
-    /// <summary>What a text shows beside it: a handle to move it by, and one on its right edge that makes it wider or narrower.</summary>
-    enum Hold
-    {
-        None,
-        Move,
-        Width,
-    }
-
-    /// <summary>The text or table under the pointer, and which of its handles.</summary>
-    (Item? Item, Hold Hold) pointedAt;
+    /// <summary>The text or table under the pointer, and whether the pointer is on its handle.</summary>
+    (Item? Item, bool IsOnHandle) pointedAt;
 
     /// <summary>The text that was being typed when it was taken hold of. Typing goes on in it afterwards.</summary>
     (string Id, Spot Caret)? typedLast;
-
-    /// <summary>The page before a text on it got another width, and how wide the text was.</summary>
-    (Page Page, Leaf Before, TextItem Text)? widening;
 
     /// <summary>The handle left of the first line, in the view.</summary>
     Area MoveHandle(int n, Item item)
@@ -325,16 +312,8 @@ public sealed partial class Canvas
         return new(x, y, x + MoveSide, y + MoveSide);
     }
 
-    /// <summary>The handle on the right edge, in the view.</summary>
-    Area WidthHandle(int n, Item item)
-    {
-        var at = ToView(n, item.Place);
-        var (x, y) = (Math.Round(at.X1 + HandleAway), Math.Round(at.Middle.Y - WidthHigh / 2));
-        return new(x, y, x + WidthWide, y + WidthHigh);
-    }
-
-    /// <summary>The text or table at a spot in the view, counting its handles and the way to them.</summary>
-    (Item? Item, Hold Hold) HoldAt(int n, double x, double y)
+    /// <summary>The text or table at a spot in the view, counting its handle and the way to it.</summary>
+    (Item? Item, bool IsOnHandle) HoldAt(int n, double x, double y)
     {
         const double Reach = 4;
         if (typing is null && Tool != Tool.Text || Pages.ElementAtOrDefault(n) is not { CanChange: true } page || n < run.First || n > run.Last)
@@ -343,18 +322,16 @@ public sealed partial class Canvas
             return typed;
         return page.Leaf.Items.Reverse().Where(i => i is TextItem or TableItem && i.Id != typing?.Item.Id).Select(Of).FirstOrDefault(h => h.Item is not null);
 
-        (Item? Item, Hold Hold) Of(Item item)
+        (Item? Item, bool IsOnHandle) Of(Item item)
         {
-            if (MoveHandle(n, item) is var move && move.Holds(x, y, Reach))
-                return (item, Hold.Move);
-            if (item is TextItem && WidthHandle(n, item).Holds(x, y, Reach))
-                return (item, Hold.Width);
-            var all = ToView(n, item.Place).Grow(HitReach).With(move);
-            return ((item is TextItem ? all.With(WidthHandle(n, item)) : all).Holds(x, y) ? item : null, Hold.None);
+            var handle = MoveHandle(n, item);
+            if (handle.Holds(x, y, Reach))
+                return (item, true);
+            return (ToView(n, item.Place).Grow(HitReach).With(handle).Holds(x, y) ? item : null, false);
         }
     }
 
-    void TakeHold(int n, Item item, Hold hold)
+    void TakeHold(int n, Item item)
     {
         var page = Pages[n];
         typedLast = typing is { Cell: null } open && open.Item.Id == item.Id ? (item.Id, open.Typist.Caret) : null;
@@ -362,41 +339,13 @@ public sealed partial class Canvas
         // NOTE: what was just typed is on the page as a newer item, and an empty text is not there at all.
         if (page.Leaf.Items.FirstOrDefault(i => i.Id == item.Id) is not { } now)
             return;
-        if (hold == Hold.Width && now is TextItem text)
-            (doing, widening) = (Doing.Widening, (page, page.Leaf, text));
-        else
-        {
-            SetPick(new(page, [now], []));
-            doing = Doing.Moving;
-            Parts.Later(EdgeScrollMs, ScrollAtEdge);
-        }
+        SetPick(new(page, [now], []));
+        doing = Doing.Moving;
+        Parts.Later(EdgeScrollMs, ScrollAtEdge);
         ShowCursor();
     }
 
-    /// <summary>Makes the text as wide as it is dragged. Its words go on in the next line right away.</summary>
-    void DragWidth(double x)
-    {
-        const double Narrowest = 40;
-        if (widening is not var (page, _, text) || Pages.ToList().IndexOf(page) is var n && n < 0)
-            return;
-        var most = Math.Max(Narrowest, Room(n).Width - text.Place.X0);
-        var width = Math.Clamp(text.Place.Width + (x - pressed.X) / Zoom, Narrowest, most);
-        var old = page.Leaf;
-        var sized = PageArt.Fit(Wider(text, width), old.Paper);
-        page.Change(old.Put(sized));
-        Refresh(page, old);
-        pointedAt = (sized, Hold.Width);
-    }
-
-    void DropWidth()
-    {
-        if (widening is not var (page, before, _))
-            return;
-        widening = null;
-        Remember(page, before);
-    }
-
-    /// <summary>Goes on typing where it was left to move the text or to change its width.</summary>
+    /// <summary>Goes on typing where it was left to move the text.</summary>
     void TypeAgain()
     {
         if (typedLast is not var (id, caret))
@@ -409,13 +358,13 @@ public sealed partial class Canvas
         Begin(new(page, text, page.Leaf, typist, null));
     }
 
-    /// <summary>Shows the handles of the text under the pointer. The one to move it by stays while the text is being typed.</summary>
+    /// <summary>Shows the handle of the text under the pointer, and of the one that is being typed.</summary>
     void DrawHandles(Gtk.Snapshot on)
     {
         const double Edge = 2,
             Dot = 4,
             Apart = 6;
-        if (picked is not null || doing is not (Doing.Nothing or Doing.Widening or Doing.Choosing))
+        if (picked is not null || doing is not (Doing.Nothing or Doing.Choosing))
             return;
         if (typing is { } open)
             Show(open.Item, open.Item.Id == pointedAt.Item?.Id);
@@ -432,20 +381,15 @@ public sealed partial class Canvas
             var item = isTyped ? known : Pages[n].Leaf.Items.First(i => i.Id == known.Id);
             var paper = Pages[n].Leaf.Paper;
             Gdk.RGBA Ink(double share) => Rgba($"#{Tone.Mix(paper.Colour, paper.IsDark ? 0xffffffu : 0x242329u, share):x6}");
-            var held = isPointedAt ? pointedAt.Hold : Hold.None;
+            var isHeld = isPointedAt && pointedAt.IsOnHandle;
             var bar = Rgba(Theme.Now.Bar);
-            if (doing != Doing.Widening)
-            {
-                var move = MoveHandle(n, item);
-                on.AppendColor(held == Hold.Move ? bar : Ink(0.24), Rect(move));
-                on.AppendColor(held == Hold.Move ? bar : Ink(0.03), Rect(move.Grow(-Edge)));
-                var (x, y) = (move.X0 + (MoveSide - Apart - Dot) / 2, move.Y0 + (MoveSide - 2 * Apart - Dot) / 2);
-                for (var row = 0; row < 3; row++)
-                for (var column = 0; column < 2; column++)
-                    on.AppendColor(held == Hold.Move ? Rgba(Theme.Now.Page) : Ink(0.85), Rect(x + column * Apart, y + row * Apart, Dot, Dot));
-            }
-            if (isPointedAt && item is TextItem)
-                on.AppendColor(held == Hold.Width ? bar : Ink(0.5), Rect(WidthHandle(n, item)));
+            var handle = MoveHandle(n, item);
+            on.AppendColor(isHeld ? bar : Ink(0.24), Rect(handle));
+            on.AppendColor(isHeld ? bar : Ink(0.03), Rect(handle.Grow(-Edge)));
+            var (x, y) = (handle.X0 + (MoveSide - Apart - Dot) / 2, handle.Y0 + (MoveSide - 2 * Apart - Dot) / 2);
+            for (var row = 0; row < 3; row++)
+            for (var column = 0; column < 2; column++)
+                on.AppendColor(isHeld ? Rgba(Theme.Now.Page) : Ink(0.85), Rect(x + column * Apart, y + row * Apart, Dot, Dot));
         }
     }
 
