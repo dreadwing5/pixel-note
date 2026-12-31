@@ -35,9 +35,9 @@ public sealed partial class Canvas
 
     const uint BlinkMs = 530;
     const double EdgeReach = 5,
-        FrameRoom = 5,
-        NarrowestFrame = 40,
-        GripHigh = 12;
+        GripAway = 4,
+        GripWide = 16,
+        GripHigh = 40;
 
     /// <summary>How far a new text begins over the place that was clicked, as a share of its size.</summary>
     const double Up = 0.7;
@@ -208,6 +208,7 @@ public sealed partial class Canvas
         var paper = open.Page.Leaf.Paper;
         if (changed)
         {
+            pointedAt = null;
             open.Item = PageArt.Fit(
                 open.Item is TableItem table
                     ? table.With(open.Cell!.Value.Row, open.Cell.Value.Column, open.Typist.Text)
@@ -296,43 +297,34 @@ public sealed partial class Canvas
 
     // ---- Moving a text while the text tool is in hand ----
 
-    /// <summary>The text or table under the pointer, which shows a bar to move it by.</summary>
+    /// <summary>The text or table under the pointer, which shows a few dots to move it by. While letters are typed there are none.</summary>
     Item? pointedAt;
+    bool isOnGrip;
 
-    /// <summary>The frame around a text in the view.</summary>
-    Area FrameOf(int n, Item item)
+    /// <summary>The dots left of the first line of a text, in the view.</summary>
+    Area GripOf(int n, Item item)
     {
-        var frame = item.Place.Grow(FrameRoom);
-        return ToView(n, frame with { X1 = Math.Max(frame.X1, frame.X0 + NarrowestFrame) });
+        var at = ToView(n, item.Place);
+        // NOTE: a text at the edge of the view still has to be got hold of.
+        var x = Math.Max(0, at.X0 - GripAway - GripWide);
+        return new(x, at.Y0, x + GripWide, at.Y0 + Math.Min(at.Height, GripHigh));
     }
-
-    /// <summary>The bar on top of the frame.</summary>
-    static Area GripOn(Area frame) => new(frame.X0 - 1, frame.Y0 - GripHigh, frame.X1 + 1, frame.Y0);
 
     static bool HasGrip(Item item) => item is TextItem or TableItem;
 
-    /// <summary>The text or table at a spot in the view, counting its frame and its bar.</summary>
+    /// <summary>The text or table at a spot in the view, counting its dots and the way to them.</summary>
     Item? BoxAt(int n, double x, double y)
     {
         if (Pages.ElementAtOrDefault(n) is not { CanChange: true } page || n < run.First || n > run.Last)
             return null;
-        bool Holds(Item item) => FrameOf(n, item) is var frame && (frame.Holds(x, y) || GripOn(frame).Holds(x, y));
+        bool Holds(Item item) =>
+            ToView(n, item.Place).Grow(HitReach).Holds(x, y) || GripOf(n, item) is var grip && (grip with { X1 = grip.X1 + GripAway }).Holds(x, y);
         return typing is { } open && open.Page == page && Holds(open.Item) ? open.Item : page.Leaf.Items.LastOrDefault(i => HasGrip(i) && Holds(i));
     }
 
-    /// <summary>The text or table that a press at a spot in the view takes hold of: by its bar, or by its frame while it is being typed.</summary>
-    Item? GripAt(int n, double x, double y)
-    {
-        const double Inside = 3,
-            Outside = 4;
-        if (typing is null && Tool != Tool.Text || BoxAt(n, x, y) is not { } item)
-            return null;
-        var frame = FrameOf(n, item);
-        if (GripOn(frame).Holds(x, y))
-            return item;
-        var isEdge = frame.Grow(Outside).Holds(x, y) && !frame.Grow(-Inside).Holds(x, y);
-        return isEdge && item is TextItem && item.Id == typing?.Item.Id ? item : null;
-    }
+    /// <summary>The text or table whose dots are at a spot in the view.</summary>
+    Item? GripAt(int n, double x, double y) =>
+        (typing is not null || Tool == Tool.Text) && BoxAt(n, x, y) is { } item && GripOf(n, item).Holds(x, y) ? item : null;
 
     void TakeByGrip(int n, Item item)
     {
@@ -347,27 +339,23 @@ public sealed partial class Canvas
         Parts.Later(EdgeScrollMs, ScrollAtEdge);
     }
 
-    /// <summary>Shows how to take hold of the text under the pointer.</summary>
-    void DrawPointedAt(Gtk.Snapshot on)
+    /// <summary>Shows where to take hold of the text under the pointer.</summary>
+    void DrawGrip(Gtk.Snapshot on)
     {
-        if (pointedAt is not { } item || Tool != Tool.Text || doing != Doing.Nothing || picked is not null || item.Id == typing?.Item.Id)
+        const double Dot = 3,
+            Apart = 6,
+            Lower = 3;
+        if (pointedAt is not { } item || doing != Doing.Nothing || picked is not null)
             return;
-        var n = Pages.ToList().FindIndex(p => p.Leaf.Items.Contains(item));
+        var n = Pages.ToList().FindIndex(p => p == typing?.Page && item.Id == typing.Item.Id || p.Leaf.Items.Contains(item));
         if (n < run.First || n > run.Last)
             return;
-        Frame(on, FrameOf(n, item), dashed: true);
-        DrawGrip(on, FrameOf(n, item));
-    }
-
-    static void DrawGrip(Gtk.Snapshot on, Area frame)
-    {
-        const double Dot = 2,
-            Apart = 5;
-        var bar = GripOn(frame);
-        on.AppendColor(Rgba(Theme.Now.Bar), Rect(bar));
-        var (x, y) = (Math.Round(bar.Middle.X), Math.Round(bar.Middle.Y));
-        for (var i = -2; i <= 2; i++)
-            on.AppendColor(Rgba(Theme.Now.Page), Rect(x + i * Apart - Dot / 2, y - Dot / 2, Dot, Dot));
+        var grip = GripOf(n, item);
+        var colour = isOnGrip ? Rgba(Theme.Now.Bar) : Rgba(Pages[n].Leaf.Paper.IsDark ? "#ffffff" : "#242329", 0.3f);
+        var (x, y) = (Math.Round(grip.Middle.X - (Apart + Dot) / 2), Math.Round(grip.Middle.Y - (2 * Apart + Dot) / 2) + Lower);
+        for (var row = 0; row < 3; row++)
+        for (var column = 0; column < 2; column++)
+            on.AppendColor(colour, Rect(x + column * Apart, y + row * Apart, Dot, Dot));
     }
 
     /// <summary>Whether a press at a spot in the view goes to the title and not to what is picked.</summary>
@@ -598,7 +586,7 @@ public sealed partial class Canvas
         const double CaretWide = 1.6;
         var paper = open.Page.Leaf.Paper;
         var (x, y) = Origin(n);
-        var seen = FrameOf(n, open.Item);
+        var seen = ToView(n, open.Item.Place);
         Paint(on, seen.Grow(60), c =>
         {
             c.Translate(x, y);
@@ -628,8 +616,5 @@ public sealed partial class Canvas
             c.Translate(caret.X0, caret.Y0);
             letters.Draw(c);
         });
-        if (open.Cell is null)
-            Frame(on, seen, dashed: true);
-        DrawGrip(on, seen);
     }
 }

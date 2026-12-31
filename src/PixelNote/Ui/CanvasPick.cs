@@ -396,7 +396,9 @@ public sealed partial class Canvas
             else
                 on.AppendTexture(texture, Rect(Seen(part)));
         }
-        Frame(on, Seen(pick.Bounds).Grow(HitReach), dashed: false);
+        // NOTE: with the text tool a click types and a drag moves, and neither needs a frame that comes and goes.
+        if (Tool != Tool.Text || doing == Doing.Nothing)
+            Frame(on, Seen(pick.Bounds).Grow(HitReach), dashed: false);
         if (doing != Doing.Nothing || Tool != Tool.Select)
             return;
         foreach (var (_, x, y) in Handles())

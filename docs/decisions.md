@@ -10,11 +10,13 @@ What was chosen, why, what it costs, and when to look at it again. Newest first.
 
 **Trade-off.** Pages made before this may have notes in that place. The title and the date are left out there, so nothing is covered, and the title is only in the bar. A page remembers in `headed` that its title was there first, so underlining it does not hide it. A title written by hand is not read, so it does not name the page.
 
-## 2026-12-31: Texts are moved by a bar
+## 2026-12-31: Texts are moved by a few dots
 
-**Decision.** With the text tool, a text or table under the mouse shows a bar on top, also while it is being typed. Dragging the bar moves it.
+**Decision.** With the text tool, a text or table under the mouse shows six faint dots left of its first line. Dragging them moves it. There is no frame around it, and the dots are gone while letters are typed.
 
-**Why.** While a text was being typed, a drag only chose letters, so it seemed to be fixed in place.
+**Why.** While a text was being typed, a drag only chose letters, so it seemed to be fixed in place. A bar and a frame as in OneNote were tried first, and the owner found them distracting.
+
+**Trade-off.** The dots only show up once the mouse moves over the text.
 
 ## 2026-12-31: Infinite pages, one at a time
 

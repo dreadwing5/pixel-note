@@ -129,13 +129,17 @@ public sealed partial class Canvas
 
     void PointAt(double x, double y)
     {
+        // NOTE: GTK says again where the mouse is whenever something on the screen changes, as it does with every letter.
+        if (pointer == (x, y))
+            return;
         pointer = (x, y);
         if (section is null)
             return;
         ShowCursor();
-        var before = pointedAt;
-        pointedAt = Tool == Tool.Text && doing == Doing.Nothing ? BoxAt(FromView(x, y).Page, x, y) : null;
-        if (pointedAt != before || Tool == Tool.Erase || y > AddPlace().Y0)
+        var before = (pointedAt, isOnGrip);
+        pointedAt = (Tool == Tool.Text || typing is not null) && doing == Doing.Nothing ? BoxAt(FromView(x, y).Page, x, y) : null;
+        isOnGrip = pointedAt is { } item && GripOf(FromView(x, y).Page, item).Holds(x, y);
+        if ((pointedAt, isOnGrip) != before || Tool == Tool.Erase || y > AddPlace().Y0)
             Redraw();
     }
 
