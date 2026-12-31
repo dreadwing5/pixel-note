@@ -2,6 +2,34 @@
 
 What was chosen, why, what it costs, and when to look at it again. Newest first. The entries about the import are **proposed** and wait for the owner's approval; `design.md` has the evidence.
 
+## 2026-12-31: The title and the date are on the page
+
+**Decision.** Every page has its title at the top, with the day it was begun below it, as in OneNote. It is the same title as in the bar and on the side, and it is in exports and prints. A click on it writes in it, and Enter goes on below.
+
+**Why.** The owner wants to write a heading where one would on paper, and have that be the name of the page.
+
+**Trade-off.** Pages made before this may have notes in that place. The title and the date are left out there, so nothing is covered, and the title is only in the bar. A page remembers in `headed` that its title was there first, so underlining it does not hide it. A title written by hand is not read, so it does not name the page.
+
+## 2026-12-31: Texts are moved by a bar
+
+**Decision.** With the text tool, a text or table under the mouse shows a bar on top, also while it is being typed. Dragging the bar moves it.
+
+**Why.** While a text was being typed, a drag only chose letters, so it seemed to be fixed in place.
+
+## 2026-12-31: Infinite pages, one at a time
+
+**Decision.** A new notebook gets infinite pages, as in OneNote: they fill the view and grow to the right and downwards. The size is chosen for a whole section, so a section can also have A4 or another size, and then its pages lie one below the other as before. A PDF or a print cuts an infinite page into sheets of a chosen size. This replaces "Pages of a size, not one endless surface" as the usual way.
+
+**Why.** The owner wants to write without edges, and a size only matters when something leaves the app.
+
+**Trade-off.** Infinite pages cannot lie below each other, so only one is shown at a time. In the file they are what endless pages were, so older versions can still read them. A page that has more on it than fits a size stays infinite when its section gets that size, so nothing is cut off.
+
+## 2026-12-31: Toolbar and tool options
+
+**Decision.** The bar over the page is the toolbar. What floats below it, with the colours and sizes of the tool in hand, is the tool options. Sections, pages and notebooks have a menu on a right click and no button for it. Menus say what they do in one verb: Rename, Duplicate, Delete.
+
+**Trade-off.** Nothing on the screen shows that there is a menu.
+
 ## 2026-12-31: Handlers are let go of on the window's thread
 
 **Decision.** Everything that gets a handler and may go away while the app runs is marked with `Kept()`, from `Ui/Handlers.cs`. This keeps its handlers until the window's own thread frees them.

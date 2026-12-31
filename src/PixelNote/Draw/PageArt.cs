@@ -7,18 +7,20 @@ namespace PixelNote.Draw;
 static class PageArt
 {
     /// <summary>What is left out of a page because it is drawn over it for now, such as something being moved.</summary>
-    public sealed record Without(IReadOnlySet<string> Items, IReadOnlySet<Stroke> Ink)
+    public sealed record Without(IReadOnlySet<string> Items, IReadOnlySet<Stroke> Ink, Page? Title = null)
     {
         public static readonly Without Nothing = new(new HashSet<string>(), new HashSet<Stroke>());
     }
 
     const double PageEdge = 14,
-        NarrowestText = 60;
+        NarrowestText = 60,
+        NarrowestOnInfinite = 320;
 
     // NOTE: setting a text is slow, and a page is drawn in many small parts, so each text is set once for as long as it is the same.
     static readonly ConditionalWeakTable<Item, object> Known = [];
 
-    public static double MostWide(double x, Paper paper) => Math.Max(NarrowestText, paper.Width - PageEdge - x);
+    /// <summary>How wide a text may get before it goes on in the next line. On an infinite page this does not change while the page grows.</summary>
+    public static double MostWide(double x, Paper paper) => Math.Max(paper.Endless ? NarrowestOnInfinite : NarrowestText, paper.UsualWidth - PageEdge - x);
 
     public static Setting Set(TextItem item, Paper paper) =>
         Keep(item, paper, () =>
@@ -65,6 +67,8 @@ static class PageArt
     {
         var seen = on.Clipped();
         PaperArt.Draw(on, leaf.Paper, cut);
+        if (page.Problem is null && Heading.Place(leaf.Paper).Grow(2).Meets(seen))
+            HeadingArt.Draw(on, leaf, without.Title == page);
         foreach (var item in leaf.Items)
             if (!without.Items.Contains(item.Id) && item.Place.Grow(2).Meets(seen))
                 Draw(on, page, item, leaf.Paper);
@@ -114,7 +118,11 @@ static class Pictures
     const int MostKept = 24,
         LargestSide = 2400;
 
+    static readonly string[] Endings = [".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".svg", ".tif", ".tiff", ".avif", ".heic"];
     static readonly Dictionary<string, Cairo.ImageSurface?> Kept = [];
+
+    /// <summary>Whether a file is called as pictures are.</summary>
+    public static bool IsNamed(string file) => Endings.Contains(Path.GetExtension(file).ToLowerInvariant());
 
     public static void Draw(Cairo.Context on, string file, double width, double height)
     {

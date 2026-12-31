@@ -55,13 +55,36 @@ public sealed class PageTests : IDisposable
     }
 
     [Fact]
-    public void An_endless_page_grows_and_shrinks_with_what_is_on_it()
+    public void An_infinite_page_grows_and_shrinks_with_what_is_on_it()
     {
         var leaf = new Leaf { Paper = new Paper { Endless = true } }.Fitted();
-        var least = leaf.Paper.Height;
-        var longer = leaf.Write(Desk.Line(0, 0, 10, 3000)).Fitted();
-        Assert.True(longer.Paper.Height > 3000);
-        Assert.Equal(least, (longer with { Ink = [] }).Fitted().Paper.Height);
+        var larger = leaf.Write(Desk.Line(0, 0, 2000, 3000)).Fitted();
+        Assert.True(larger.Paper.Width > 2000);
+        Assert.True(larger.Paper.Height > 3000);
+        Assert.Equal(leaf.Paper, (larger with { Ink = [] }).Fitted().Paper);
+    }
+
+    [Fact]
+    public void Text_keeps_its_lines_while_an_infinite_page_grows()
+    {
+        var text = Desk.Text(string.Join(' ', Enumerable.Repeat("words", 200)));
+        var paper = new Paper { Endless = true };
+        Assert.Equal(PageArt.Set(text, paper).Height, PageArt.Set(text, paper with { Width = 5000 }).Height);
+    }
+
+    [Fact]
+    public void An_infinite_page_is_cut_into_sheets_between_its_lines()
+    {
+        var leaf = new Leaf { Paper = new Paper { Endless = true } };
+        Assert.Equal(new(0, 842, 1), Assert.Single(Export.Sheets(leaf.Write(Desk.Line(10, 10, 500, 700)), 595, 842)));
+
+        var written = leaf.Write([.. Enumerable.Range(0, 60).Select(n => Desk.Line(20, 20 + n * 40, 400, 45 + n * 40))]);
+        var sheets = Export.Sheets(written, 595, 842);
+        Assert.Equal(3, sheets.Count);
+        Assert.All(sheets, s => Assert.DoesNotContain(written.Ink, i => i.Bounds.Y0 < s.From && i.Bounds.Y1 > s.From));
+        Assert.All(sheets.Zip(sheets.Skip(1)), two => Assert.Equal(two.First.To, two.Second.From));
+
+        Assert.InRange(Export.Sheets(leaf.Write(Desk.Line(0, 10, 1150, 20)), 595, 842)[0].Scale, 0.4, 0.51);
     }
 
     [Fact]
@@ -104,7 +127,7 @@ public sealed class PageTests : IDisposable
             }
         );
         var (pdf, png) = (desk.FileOf("a.pdf"), desk.FileOf("a.png"));
-        await Export.Pdf([page, page], pdf);
+        await Export.Pdf([page, page], pdf, null);
         await Export.Pictures([page], _ => png);
         Assert.StartsWith("%PDF", System.Text.Encoding.ASCII.GetString(File.ReadAllBytes(pdf)[..4]));
         Assert.Equal([0x89, (byte)'P', (byte)'N', (byte)'G'], File.ReadAllBytes(png)[..4]);
@@ -122,7 +145,7 @@ public sealed class PageTests : IDisposable
 
     [Fact]
     public async Task Export_to_a_folder_that_is_not_there_is_an_error_that_can_be_shown() =>
-        await Assert.ThrowsAsync<IOException>(() => Export.Pdf([desk.Section.Pages[0]], desk.FileOf("nowhere", "a.pdf")));
+        await Assert.ThrowsAsync<IOException>(() => Export.Pdf([desk.Section.Pages[0]], desk.FileOf("nowhere", "a.pdf"), null));
 
     [Fact]
     public void Words_are_found_in_titles_texts_and_tables()

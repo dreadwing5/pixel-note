@@ -4,6 +4,12 @@ using PixelNote.Notes;
 
 namespace PixelNote.Data;
 
+public enum PenCursor
+{
+    Cross,
+    Arrow,
+}
+
 /// <summary>The colour and width a pen was last used with.</summary>
 public sealed class PenChoice
 {
@@ -34,7 +40,10 @@ public sealed class Settings
     public Dictionary<string, Place> Places { get; set; } = [];
 
     /// <summary>The paper of the next notebook.</summary>
-    public Paper Paper { get; set; } = new();
+    public Paper Paper { get; set; } = new() { Endless = true };
+
+    /// <summary>The size of the sheets that infinite pages are cut into for a PDF or the printer.</summary>
+    public string SheetSize { get; set; } = Notes.Paper.Sizes[0].Name;
     public PenKind Pen { get; set; } = PenKind.Fountain;
     public Dictionary<PenKind, PenChoice> Pens { get; set; } = [];
     public bool StraightMarker { get; set; }
@@ -48,8 +57,14 @@ public sealed class Settings
     public Look Look { get; set; } = Look.Usual;
     public bool Sidebar { get; set; } = true;
 
+    /// <summary>Whether the pages on the side are a list of names, and not small pictures.</summary>
+    public bool PagesAsList { get; set; }
+
     /// <summary>Whether the colours and sizes of a tool go away when they are not used.</summary>
     public bool HideTools { get; set; } = true;
+
+    /// <summary>What the mouse looks like while it writes or draws.</summary>
+    public PenCursor PenCursor { get; set; }
     public int Width { get; set; } = 1280;
     public int Height { get; set; } = 900;
     public bool Maximized { get; set; }

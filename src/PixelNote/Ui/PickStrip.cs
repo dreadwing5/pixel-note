@@ -106,22 +106,8 @@ sealed class PickStrip
             lines.Add(Parts.Line("picture", "Add a picture", "Ctrl+Shift+I", commands.AddPicture));
             lines.Add(Parts.Line("addpage", "New page", "Ctrl+N", commands.AddPage));
             lines.Add(Parts.Line("paper", "Paper", "", commands.ShowPaper));
-            lines.Add(Parts.Line("bin", "Throw this page away", "Ctrl+Backspace", commands.DeletePage));
+            lines.Add(Parts.Line("bin", "Delete page", "Ctrl+Backspace", commands.DeletePage));
         }
-        var menu = Parts.Menu([.. lines]);
-        menu.SetParent(canvas.Widget);
-        menu.Halign = Gtk.Align.Start;
-        menu.SetPointingTo(
-            new()
-            {
-                X = (int)x,
-                Y = (int)y,
-                Width = 1,
-                Height = 1,
-            }
-        );
-        // NOTE: a little later, because the line that was chosen does its work after the menu has closed.
-        menu.OnClosed += (_, _) => Parts.Later(0, menu.Unparent);
-        menu.Kept().Popup();
+        Parts.ShowMenu(canvas.Widget, x, y, [.. lines]);
     }
 }

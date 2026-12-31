@@ -157,13 +157,14 @@ public sealed partial class Canvas
         }
         if (typing is not null)
             items.Add(typing.Item.Id);
-        without = items.Count + ink.Count == 0 ? PageArt.Without.Nothing : new(items, ink);
+        without = items.Count + ink.Count == 0 && titled is null ? PageArt.Without.Nothing : new(items, ink, titled);
         foreach (var page in sheets.Keys)
         {
             var changed = page
                 .Leaf.Items.Where(i => old.Items.Contains(i.Id) != items.Contains(i.Id))
                 .Select(i => i.Place)
                 .Concat(page.Leaf.Ink.Where(s => old.Ink.Contains(s) != ink.Contains(s)).Select(s => s.Bounds))
+                .Concat(old.Title == page != (titled == page) ? [Heading.Place(page.Leaf.Paper)] : [])
                 .ToList();
             if (changed.Count > 0)
                 Damage(page, changed);
@@ -182,7 +183,7 @@ public sealed partial class Canvas
             case Doing.Column when edge is var (table, column) && picked is not null:
                 const double Narrowest = 24;
                 var left = table.Place.X0 + table.Columns[..column].Sum();
-                var most = picked.Page.Leaf.Paper.Width - table.Place.X0 - table.Columns.Sum() + table.Columns[column];
+                var most = Room(PickedPage).Width - table.Place.X0 - table.Columns.Sum() + table.Columns[column];
                 var width = Math.Clamp(On(PickedPage, x, y).X - left, Narrowest, Math.Max(Narrowest, most));
                 var sized = PageArt.Fit(table with { Columns = [.. table.Columns.Select((c, i) => i == column ? width : c)] }, picked.Page.Leaf.Paper);
                 var old = picked.Page.Leaf;
@@ -272,12 +273,12 @@ public sealed partial class Canvas
     }
 
     /// <summary>What is picked never leaves its page completely, or it could not be picked up again.</summary>
-    static (double X, double Y) Kept(Area a, double dx, double dy, Paper paper)
+    static (double X, double Y) Kept(Area a, double dx, double dy, (double Width, double Height) room)
     {
         const double Least = 24;
         return (
-            Math.Clamp(dx, Least - a.X1, Math.Max(Least - a.X1, paper.Width - Least - a.X0)),
-            Math.Clamp(dy, -a.Y0, Math.Max(-a.Y0, paper.Height - Least - a.Y0))
+            Math.Clamp(dx, Least - a.X1, Math.Max(Least - a.X1, room.Width - Least - a.X0)),
+            Math.Clamp(dy, -a.Y0, Math.Max(-a.Y0, room.Height - Least - a.Y0))
         );
     }
 
@@ -287,13 +288,13 @@ public sealed partial class Canvas
         var target = Pages[n].CanChange ? Pages[n] : pick.Page;
         if (target == pick.Page)
         {
-            var (dx, dy) = Kept(pick.Bounds, to.X, to.Y, target.Leaf.Paper);
+            var (dx, dy) = Kept(pick.Bounds, to.X, to.Y, Room(from));
             Swap(pick, i => PageArt.Fit(i.Moved(dx, dy), target.Leaf.Paper), s => s.Moved(dx, dy));
             return;
         }
         // NOTE: measured on the canvas, because the two pages may have different sizes and places.
         var (x, y) = (to.X + (places[from].X - places[n].X) / Zoom, to.Y + (places[from].Y - places[n].Y) / Zoom);
-        (x, y) = Kept(pick.Bounds, x, y, target.Leaf.Paper);
+        (x, y) = Kept(pick.Bounds, x, y, Room(n));
         var items = pick.Items.Select(i => PageArt.Fit(target.Adopt(i, pick.Page).Moved(x, y), target.Leaf.Paper)).ToArray();
         var ink = pick.Ink.Select(s => s.Moved(x, y)).ToArray();
         var (oldFrom, oldTo) = (pick.Page.Leaf, target.Leaf);
@@ -451,7 +452,7 @@ public sealed partial class Canvas
         // NOTE: text stands on the lines of the paper, so it goes up and down by whole lines.
         if (dy != 0 && paper.FirstRule is not null && pick.Items.Any(i => i is TextItem))
             dy = Math.CopySign(paper.Spacing, dy);
-        (dx, dy) = Kept(pick.Bounds, dx, dy, paper);
+        (dx, dy) = Kept(pick.Bounds, dx, dy, Room(PickedPage));
         Swap(pick, i => i.Moved(dx, dy), s => s.Moved(dx, dy));
     }
 }

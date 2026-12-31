@@ -14,7 +14,7 @@ public enum Tool
     Erase,
 }
 
-/// <summary>Shows the pages of a section one below the other. This part places, scrolls and zooms them.</summary>
+/// <summary>Shows the pages of a section one below the other, or an infinite page by itself. This part places, scrolls and zooms them.</summary>
 public sealed partial class Canvas
 {
     const double Gap = 28,
@@ -23,7 +23,9 @@ public sealed partial class Canvas
         MostZoom = 6,
         ZoomStep = 1.2,
         WidestAtFirst = 940,
-        AddHeight = 84;
+        AddHeight = 84,
+        TopRoom = 64,
+        FarAway = 1e9;
 
     readonly Gtk.Overlay root = Gtk.Overlay.New();
     readonly Gtk.Picture picture = Gtk.Picture.New();
@@ -36,6 +38,9 @@ public sealed partial class Canvas
     Section? section;
     (double X, double Y, double W, double H)[] places = [];
     int current = -1;
+
+    /// <summary>The first and the last of the pages that are placed in the view together. The others are far away.</summary>
+    (int First, int Last) run;
 
     /// <summary>The page the user is at, so that it stays in view when others are added or taken away.</summary>
     Page? reader;
@@ -85,6 +90,7 @@ public sealed partial class Canvas
         scroller.Vadjustment!.OnValueChanged += (_, _) => Scrolled();
         scroller.Hadjustment!.OnValueChanged += (_, _) => Scrolled();
         Theme.Changed += Redraw;
+        ListenToTitle();
         pen = new(window);
         Listen();
     }
@@ -125,43 +131,91 @@ public sealed partial class Canvas
             current = Math.Max(0, Pages.ToList().FindIndex(p => p.Id == page));
             Zoom = fitting ? FittingZoom() : Math.Clamp(zoom, LeastZoom, MostZoom);
             PlacePages();
-            ScrollTo(Middle(), places[current].Y - Gap / 2);
+            ScrollTo(Middle(), places[current].Y - TopRoom);
+        }
+        else if (IsInfinite(Current) && places.Length == Pages.Count)
+        {
+            var (left, top) = (Left / Zoom, (Top - TopRoom) / Zoom);
+            if (fitting)
+                Zoom = FittingZoom();
+            PlacePages();
+            ScrollTo(left * Zoom, top < 0 ? Top : TopRoom + top * Zoom);
         }
         else
         {
+            var isAtTop = Top == 0;
             var (n, x, y) = current >= 0 && current < places.Length ? FromView(ViewWidth / 2, Gap) : (0, 0, 0);
             if (fitting)
                 Zoom = FittingZoom();
             PlacePages();
             n = Math.Min(n, places.Length - 1);
-            ScrollTo(fitting ? Middle() : places[n].X + x * Zoom - ViewWidth / 2, places[n].Y + y * Zoom - Gap);
+            ScrollTo(fitting ? Middle() : places[n].X + x * Zoom - ViewWidth / 2, isAtTop ? 0 : places[n].Y + y * Zoom - Gap);
         }
         arranging = false;
         Scrolled();
         Zoomed?.Invoke();
     }
 
-    double Middle() => (scroller.Hadjustment!.Upper - ViewWidth) / 2;
+    double Middle() => IsInfinite(Current) ? 0 : (scroller.Hadjustment!.Upper - ViewWidth) / 2;
+
+    bool IsInfinite(int n) => n < Pages.Count && Pages[n].Leaf.Paper.Endless;
+
+    /// <summary>How much of a page there is to see and to write on, in points. An infinite page always fills the view, and goes on beyond what is on it.</summary>
+    (double Width, double Height) Room(int n)
+    {
+        const double Beyond = 0.5;
+        var paper = Pages[n].Leaf.Paper;
+        if (!paper.Endless)
+            return (paper.Width, paper.Height);
+        var (wide, high) = (ViewWidth / Zoom, Math.Max(1, ViewHeight - TopRoom) / Zoom);
+        // NOTE: a page that is not wider than a sheet stays put sideways, or every touch of the touchpad would move it.
+        return (Math.Max(wide, paper.Width > paper.UsualWidth ? paper.Width + wide * Beyond : 0), Math.Max(high, paper.Height + high * Beyond));
+    }
+
+    /// <summary>The pages that are shown together with one: all those around it that have a size, or only itself if it is infinite.</summary>
+    (int First, int Last) RunOf(int n)
+    {
+        var (first, last) = (n, n);
+        if (IsInfinite(n))
+            return (n, n);
+        while (first > 0 && !IsInfinite(first - 1))
+            first--;
+        while (last < Pages.Count - 1 && !IsInfinite(last + 1))
+            last++;
+        return (first, last);
+    }
 
     double FittingZoom()
     {
-        var wide = Pages[Math.Min(Current, Pages.Count - 1)].Leaf.Paper.Width;
+        var wide = Pages[Math.Min(Current, Pages.Count - 1)].Leaf.Paper.UsualWidth;
         return Math.Clamp(Math.Min(ViewWidth - 2 * Margin, WidestAtFirst) / wide, LeastZoom, MostZoom);
     }
 
     void PlacePages()
     {
-        var papers = Pages.Select(p => p.Leaf.Paper).ToArray();
-        var width = Math.Max(ViewWidth, papers.Max(p => p.Width) * Zoom + 2 * Margin);
-        places = new (double, double, double, double)[papers.Length];
-        var y = Gap / 2;
+        var (first, last) = run = RunOf(Math.Min(Current, Pages.Count - 1));
+        places = new (double, double, double, double)[Pages.Count];
         for (var n = 0; n < places.Length; n++)
+            places[n] = (0, n < first ? -FarAway : FarAway, 0, 0);
+        if (IsInfinite(first))
         {
-            var (w, h) = (papers[n].Width * Zoom, papers[n].Height * Zoom);
+            var (wide, high) = Room(first);
+            places[first] = (0, TopRoom, wide * Zoom, high * Zoom);
+            Stretch(wide * Zoom, TopRoom + high * Zoom);
+            PlaceTitle();
+            return;
+        }
+        var width = Math.Max(ViewWidth, Enumerable.Range(first, last - first + 1).Max(n => Room(n).Width) * Zoom + 2 * Margin);
+        // NOTE: the options of a tool float over the top of the view, and should not cover the title.
+        var y = TopRoom;
+        for (var n = first; n <= last; n++)
+        {
+            var (w, h) = (Room(n).Width * Zoom, Room(n).Height * Zoom);
             places[n] = (Math.Round((width - w) / 2), Math.Round(y), w, h);
             y += h + Gap;
         }
-        Stretch(width, y + AddHeight + Gap);
+        Stretch(width, y + (HasAddPlace ? AddHeight + Gap : 0));
+        PlaceTitle();
     }
 
     void Stretch(double width, double height)
@@ -199,7 +253,7 @@ public sealed partial class Canvas
 
     int PageAt(double y)
     {
-        var (low, high) = (0, places.Length - 1);
+        var (low, high) = run;
         while (low < high)
         {
             var middle = (low + high) / 2;
@@ -268,15 +322,39 @@ public sealed partial class Canvas
         if (places.Length == 0)
             return;
         n = Math.Clamp(n, 0, places.Length - 1);
+        if (n < run.First || n > run.Last)
+        {
+            FinishTyping();
+            Unpick();
+            Turn(n);
+            return;
+        }
         // NOTE: a view that still glides from a turn of the wheel would run on and undo the jump. Switching this off stops it.
         scroller.KineticScrolling = false;
         scroller.KineticScrolling = true;
-        ScrollTo(Left, places[n].Y - Gap / 2);
+        ScrollTo(Left, places[n].Y - TopRoom);
         // NOTE: several short pages can be on screen at once, and near the end the view cannot scroll as far as asked.
         if (current == n)
             return;
         current = n;
         reader = CurrentPage;
+        Moved?.Invoke();
+    }
+
+    /// <summary>Goes to a page that is not in the view together with the one shown now, as with every infinite page.</summary>
+    void Turn(int n)
+    {
+        arranging = true;
+        current = n;
+        if (fitting)
+            Zoom = FittingZoom();
+        PlacePages();
+        ScrollTo(Middle(), places[n].Y - TopRoom);
+        arranging = false;
+        Scrolled();
+        current = n;
+        reader = CurrentPage;
+        Zoomed?.Invoke();
         Moved?.Invoke();
     }
 
@@ -294,9 +372,13 @@ public sealed partial class Canvas
         Pan(Shift(at.X0, at.X1, ViewWidth), Shift(at.Y0, at.Y1, ViewHeight));
     }
 
+    bool HasAddPlace => run.Last == Pages.Count - 1 && !IsInfinite(run.Last);
+
     /// <summary>The place below the last page where a click adds another one.</summary>
     Area AddPlace()
     {
+        if (!HasAddPlace)
+            return new(0, FarAway, 0, FarAway);
         var (x, y, w, h) = places[^1];
         return new(x - Left, y + h + Gap - Top, x + w - Left, y + h + Gap + AddHeight - Top);
     }
@@ -320,8 +402,7 @@ public sealed partial class Canvas
     void PlaceFloats()
     {
         const double Away = 14,
-            Edge = 10,
-            UnderTools = 64;
+            Edge = 10;
         foreach (var (widget, beside) in floats)
         {
             widget.Visible = beside() is { } place && place.Y1 > 0 && place.Y0 < ViewHeight && doing is Doing.Nothing or Doing.Drawing && Fits(place);
@@ -332,7 +413,7 @@ public sealed partial class Canvas
                 // NOTE: margins count as part of what is measured, so they are taken off again.
                 wide -= widget.MarginStart;
                 tall -= widget.MarginTop;
-                var y = at.Y0 - Away - tall > UnderTools ? at.Y0 - Away - tall : Math.Min(at.Y1 + Away, ViewHeight - tall - Edge);
+                var y = at.Y0 - Away - tall > TopRoom ? at.Y0 - Away - tall : Math.Min(at.Y1 + Away, ViewHeight - tall - Edge);
                 widget.MarginStart = (int)Math.Clamp(at.Middle.X - wide / 2.0, Edge, Math.Max(Edge, ViewWidth - wide - Edge));
                 widget.MarginTop = (int)Math.Clamp(y, Edge, Math.Max(Edge, ViewHeight - tall - Edge));
                 return true;

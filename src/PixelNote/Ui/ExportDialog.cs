@@ -1,3 +1,4 @@
+using PixelNote.Data;
 using PixelNote.Draw;
 using PixelNote.Notes;
 
@@ -8,6 +9,43 @@ static class ExportDialog
 {
     const string AsPdf = "pdf",
         AsPictures = "png";
+
+    const string InOnePiece = "One long page";
+
+    /// <summary>The size infinite pages are cut into, or null when they stay in one piece.</summary>
+    public static (double Width, double Height)? Sheet =>
+        Paper.Sizes.FirstOrDefault(s => s.Name == Store.Settings.SheetSize) is { Name: not null } size ? (size.Width, size.Height) : null;
+
+    /// <summary>Lets the user choose the size of the paper for infinite pages. It is kept for the next time and for the printer.</summary>
+    static Gtk.Widget SheetChoice()
+    {
+        var holder = Parts.Across(12, Parts.Words("Paper for a PDF", "quiet"));
+        Gtk.Widget? button = null;
+        void Fill()
+        {
+            if (button is not null)
+                holder.Remove(button);
+            button = Parts.Choice(
+                Store.Settings.SheetSize,
+                "Size of the sheets for infinite pages",
+                Parts.Menu([
+                    .. Paper
+                        .Sizes.Select(s => s.Name)
+                        .Append(InOnePiece)
+                        .Select(name => Parts.Tick(name, name == Store.Settings.SheetSize, () =>
+                            {
+                                Store.Settings.SheetSize = name;
+                                Store.SaveSettings();
+                                Parts.Later(0, Fill);
+                            })),
+                ])
+            );
+            holder.Append(button);
+        }
+        Fill();
+        holder.MarginTop = 8;
+        return holder;
+    }
 
     /// <param name="choices">What can be exported: how it is offered, what the file is called and the pages.</param>
     /// <param name="busy">Shows that it takes a while, unless there are no words for it, and gives what ends that.</param>
@@ -34,7 +72,11 @@ static class ExportDialog
             };
             inside.Append(button.Kept());
         }
-        var answer = await Dialogs.Choose(over, "Export", "", choices.Length > 1 ? inside : null, AsPdf, (AsPictures, "Pictures"), (AsPdf, "PDF"));
+        // NOTE: only infinite pages need a size to be cut into, the others have their own.
+        var needsSize = choices.Any(c => c.Pages().Any(p => p.Leaf.Paper.Endless));
+        if (needsSize)
+            inside.Append(SheetChoice());
+        var answer = await Dialogs.Choose(over, "Export", "", choices.Length > 1 || needsSize ? inside : null, AsPdf, (AsPictures, "Pictures"), (AsPdf, "PDF"));
         if (answer == Dialogs.Cancel)
             return;
         // NOTE: a list of its own, because pages can be added or moved while this runs.
@@ -42,7 +84,7 @@ static class ExportDialog
         if (answer == AsPdf)
         {
             if (await Dialogs.PickTarget(over, $"{chosen.Name}.pdf") is { } file)
-                await Save(file, $"Saved as {Path.GetFileName(file)}", () => Export.Pdf(pages, file));
+                await Save(file, $"Saved as {Path.GetFileName(file)}", () => Export.Pdf(pages, file, Sheet));
         }
         else if (pages.Count == 1)
         {

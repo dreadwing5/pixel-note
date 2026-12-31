@@ -15,8 +15,6 @@ public sealed class Window : ICommands, INotebookCommands, IShelfCommands
     const string Pages = "pages",
         Find = "find";
 
-    static readonly string[] PictureEndings = [".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".svg", ".tif", ".tiff", ".avif", ".heic"];
-
     readonly Adw.ApplicationWindow frame;
     readonly Adw.ToastOverlay toasts = Adw.ToastOverlay.New();
     readonly Adw.OverlaySplitView split = Adw.OverlaySplitView.New();
@@ -306,7 +304,7 @@ public sealed class Window : ICommands, INotebookCommands, IShelfCommands
         Parts.Go(
             async () =>
             {
-                if (await Dialogs.NameAndColour(frame, "Name and colour", notebook.Name, notebook.Name, notebook.Colour, "Keep") is not var (name, colour))
+                if (await Dialogs.NameAndColour(frame, "Properties", notebook.Name, notebook.Name, notebook.Colour, "Keep") is not var (name, colour))
                     return;
                 notebook.Rename(name, colour);
                 shelf.Refresh();
@@ -319,7 +317,7 @@ public sealed class Window : ICommands, INotebookCommands, IShelfCommands
         {
             var thrown = Bin.Throw(notebook);
             shelf.Refresh();
-            Say($"“{notebook.Name}” is in the bin", "Undo", () => Restore(thrown));
+            Say($"“{notebook.Name}” is in the trash", "Undo", () => Restore(thrown));
         });
 
     public void AddSection() =>
@@ -339,7 +337,7 @@ public sealed class Window : ICommands, INotebookCommands, IShelfCommands
         Parts.Go(
             async () =>
             {
-                if (await Dialogs.NameAndColour(frame, "Name and colour", section.Name, section.Name, section.Colour, "Keep") is not var (name, colour))
+                if (await Dialogs.NameAndColour(frame, "Properties", section.Name, section.Name, section.Colour, "Keep") is not var (name, colour))
                     return;
                 canvas.FinishTyping();
                 section.Rename(name, colour);
@@ -357,7 +355,7 @@ public sealed class Window : ICommands, INotebookCommands, IShelfCommands
                 Open(all[section == all[0] ? 1 : all.ToList().IndexOf(section) - 1]);
             var thrown = Bin.Throw(section);
             side.Refresh();
-            Say($"“{section.Name}” is in the bin", "Undo", () => Restore(thrown));
+            Say($"“{section.Name}” is in the trash", "Undo", () => Restore(thrown));
         });
 
     public void ShowBin() =>
@@ -409,8 +407,6 @@ public sealed class Window : ICommands, INotebookCommands, IShelfCommands
 
     public void MarkPage() => OnPage(canvas.Mark);
 
-    public void RenamePage() => OnPage(RenamePage);
-
     public void DeletePage() => OnPage(DeletePage);
 
     void OnPage(Action<Page> act)
@@ -423,7 +419,7 @@ public sealed class Window : ICommands, INotebookCommands, IShelfCommands
         Parts.Go(
             async () =>
             {
-                if (await Dialogs.Name(frame, "Name this page", page.Leaf.Title, page.Leaf.Name, mayBeEmpty: true) is { } name)
+                if (await Dialogs.Name(frame, "Rename", page.Leaf.Title, page.Leaf.Name, mayBeEmpty: true) is { } name)
                     canvas.SetTitle(page, name);
             },
             Say
@@ -432,7 +428,7 @@ public sealed class Window : ICommands, INotebookCommands, IShelfCommands
     public void DeletePage(Page page)
     {
         canvas.DeletePage(page);
-        var toast = Say("The page is in the bin", "Undo", canvas.Undo);
+        var toast = Say("The page is in the trash", "Undo", canvas.Undo);
         // NOTE: undo takes back whatever was done last, so the offer ends with the next thing that is done.
         void Leave()
         {
@@ -463,7 +459,7 @@ public sealed class Window : ICommands, INotebookCommands, IShelfCommands
 
     void AddPicture(string path)
     {
-        if (PictureEndings.Contains(Path.GetExtension(path).ToLowerInvariant()))
+        if (Draw.Pictures.IsNamed(path))
             Try(() => canvas.AddPicture(File.ReadAllBytes(path), Path.GetExtension(path).ToLowerInvariant()));
         else
             Say("Only pictures can be added for now");
@@ -567,7 +563,7 @@ public sealed class Window : ICommands, INotebookCommands, IShelfCommands
                 try
                 {
                     var copy = Path.Combine(folder.FullName, "notes.pdf");
-                    await Draw.Export.Pdf(pages, copy);
+                    await Draw.Export.Pdf(pages, copy, ExportDialog.Sheet ?? (Paper.Sizes[0].Width, Paper.Sizes[0].Height));
                     ready();
                     await Printing.Print(frame, copy);
                 }
@@ -669,7 +665,11 @@ public sealed class Window : ICommands, INotebookCommands, IShelfCommands
 
     void Escape()
     {
-        if (canvas.IsTyping)
+        if (bar.IsRenaming)
+            bar.EndRename(keep: false);
+        else if (canvas.IsTitling)
+            canvas.EndTitle(keep: false);
+        else if (canvas.IsTyping)
             canvas.FinishTyping();
         else if (canvas.Section is null)
             shelfFinder.Clear();
@@ -734,9 +734,9 @@ public sealed class Window : ICommands, INotebookCommands, IShelfCommands
             new("Typing", "Subheading", ["<Control><Alt>3"], () => canvas.OnLines(t => t.SetKind(LineKind.Subheading)), Reach.Typing),
             new("Typing", "Ordinary text", ["<Control><Alt>0"], () => canvas.OnLines(t => t.SetKind(LineKind.Text)), Reach.Typing),
             new("Pages", "New page", ["<Control>n"], InBook(AddPage), Reach.Typing),
-            new("Pages", "Throw the page away", ["<Control>BackSpace"], InBook(DeletePage)),
+            new("Pages", "Delete the page", ["<Control>BackSpace"], InBook(DeletePage)),
             new("Pages", "Bookmark", ["<Control>d"], InBook(MarkPage), Reach.Typing),
-            new("Pages", "Name this page", ["F2"], InBook(RenamePage), Reach.Typing),
+            new("Pages", "Rename the page", ["F2"], InBook(bar.Rename), Reach.Typing),
             new("Pages", "Add a picture", ["<Control><Shift>i"], InBook(AddPicture), Reach.Typing),
             new("Pages", "Next page", ["Right", "Page_Down"], () => Step(Small, 0, () => canvas.GoTo(canvas.Current + 1)), Reach.Page),
             new("Pages", "Previous page", ["Left", "Page_Up"], () => Step(-Small, 0, () => canvas.GoTo(canvas.Current - 1)), Reach.Page),
@@ -759,7 +759,7 @@ public sealed class Window : ICommands, INotebookCommands, IShelfCommands
             new("App", "Export", ["<Control>e"], Export, Reach.Always),
             new("App", "Print this section", ["<Control>p"], Print, Reach.Always),
             new("App", "Settings", ["<Control>comma"], ShowSettings, Reach.Always),
-            new("App", "Close", ["<Control>w"], frame.Close, Reach.Always),
+            new("App", "Quit", ["<Control>q", "<Control>w"], frame.Close, Reach.Always),
             new("App", "Keyboard shortcuts", ["F1"], ShowKeys, Reach.Always),
             new("App", "Stop typing, or put the tool away", ["Escape"], Escape, Reach.Always),
         ];

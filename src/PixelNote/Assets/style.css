@@ -53,13 +53,17 @@ gridview > child.activatable:hover { background: @chip; }
 .thumb { background: white; box-shadow: 2px 2px 0 @line; }
 .here .thumb { outline: 3px solid @bar; outline-offset: 2px; }
 .here label { color: @bar; }
-.here popover label { color: @ink; }
 .before, .before:drop(active) { box-shadow: -4px 0 0 -1px @bar; }
 .after, .after:drop(active) { box-shadow: 4px 0 0 -1px @bar; }
-box:drop(active) { box-shadow: none; }
+.above, .above:drop(active) { box-shadow: 0 -2px 0 0 @bar; }
+.below, .below:drop(active) { box-shadow: 0 2px 0 0 @bar; }
+.page-line { min-height: 36px; padding: 0 8px; border-radius: 9px; }
+.page-line.here { background: @chip; font-weight: 600; }
+.page-name { min-height: 28px; }
+button.title-button { min-height: 34px; padding: 0 8px; border-radius: 6px; background: none; box-shadow: none; border: none; }
+button.title-button:hover { background: @chip; }
 box:drop(active) > button.line { background: @chip; color: @bar; }
 button.line.here { background: @chip; font-weight: 600; }
-.small-icons menubutton.icon > button { min-width: 28px; min-height: 28px; }
 .finder { padding: 0 8px 0 8px; }
 
 
@@ -83,3 +87,6 @@ menubutton.choice > button:hover { background: alpha(@ink, .15); }
 .strip menubutton.choice { margin: 0 2px; }
 .strip menubutton.icon > button { min-width: 36px; }
 .sheet { box-shadow: 0 0 0 1px alpha(@ink, .18); }
+
+entry.page-title { font-family: Gelasio, Georgia, serif; font-weight: 400; background: none; border: none; box-shadow: none; outline: none; padding: 0; margin: 0; min-height: 0; }
+entry.page-title > text > placeholder { color: alpha(currentColor, .36); }

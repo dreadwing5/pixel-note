@@ -22,6 +22,11 @@ public sealed record Paper
     public const uint White = 0xfffefa;
     public const double Millimetre = 72 / 25.4;
 
+    /// <summary>How much of the width of a Cornell page the questions take.</summary>
+    public const double CueShare = 0.28;
+
+    public const string Infinite = "Infinite";
+
     public static readonly (string Name, double Width, double Height)[] Sizes =
     [
         ("A4", 210 * Millimetre, 297 * Millimetre),
@@ -52,8 +57,12 @@ public sealed record Paper
     public double Height { get; init; } = Sizes[0].Height;
     public double Spacing { get; init; } = Spacings[1];
 
-    /// <summary>Whether the page grows downwards as it fills.</summary>
+    /// <summary>Whether the page is infinite: it grows to the right and downwards as it fills. Its size is then that of what is on it.</summary>
     public bool Endless { get; init; }
+
+    /// <summary>The width that things are measured by. An infinite page has none of its own, so it takes that of A4.</summary>
+    [JsonIgnore]
+    public double UsualWidth => Endless ? Sizes[0].Width : Width;
 
     /// <summary>The first line is lower than the others are apart, so that there is room for a title.</summary>
     const double Head = 62,
@@ -76,12 +85,12 @@ public sealed record Paper
     /// <summary>The name of the size, whichever way up it lies, or null.</summary>
     [JsonIgnore]
     public string? SizeName =>
-        Endless ? "Endless" : Sizes.FirstOrDefault(s => Near(s.Width, Width) && Near(s.Height, Height) || Near(s.Width, Height) && Near(s.Height, Width)).Name;
+        Endless ? Infinite : Sizes.FirstOrDefault(s => Near(s.Width, Width) && Near(s.Height, Height) || Near(s.Width, Height) && Near(s.Height, Width)).Name;
 
     static bool Near(double a, double b) => Math.Abs(a - b) < 0.5;
 
-    /// <summary>The same paper lying the other way.</summary>
-    public Paper Turned() => this with { Width = Height, Height = Width };
+    /// <summary>The same paper in the size of another one.</summary>
+    public Paper Sized(Paper like) => this with { Width = like.Width, Height = like.Height, Endless = like.Endless };
 }
 
 /// <summary>Reckoning with colours, written as 0xRRGGBB.</summary>

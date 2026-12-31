@@ -242,6 +242,17 @@ sealed class Setting
         return (row.X + strong.X / Units, row.Top + strong.Y / Units, strong.Height / Units);
     }
 
+    /// <summary>The lines as they are seen, one below the other.</summary>
+    public IEnumerable<Area> Lines()
+    {
+        foreach (var row in rows)
+        {
+            var count = row.Layout.GetLineCount();
+            for (var n = 0; n < count; n++)
+                yield return new(0, row.Y + row.Height * n / count, Width, row.Y + row.Height * (n + 1) / count);
+        }
+    }
+
     /// <summary>The areas behind the letters between two places, one or more for each line.</summary>
     public IEnumerable<Area> Behind(Spot from, Spot to)
     {

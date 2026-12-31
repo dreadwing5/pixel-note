@@ -44,7 +44,7 @@ public sealed partial class Canvas
         if (!page.CanChange)
             return;
         var old = page.Leaf;
-        page.Change(to);
+        page.Change(Heading.Keep(old, to));
         Remember(page, old);
     }
 
@@ -94,14 +94,24 @@ public sealed partial class Canvas
         Resized(page);
     }
 
-    /// <summary>Places the pages again when one of them has another size now, as an endless page does while it fills.</summary>
+    /// <summary>Places the pages again when one of them has another size now, as an infinite page does while it fills.</summary>
     void Resized(Page page)
     {
         var n = Pages.ToList().IndexOf(page);
         if (n < 0 || n >= places.Length)
             return;
-        var paper = page.Leaf.Paper;
-        if (Math.Abs(places[n].W - paper.Width * Zoom) > 0.01 || Math.Abs(places[n].H - paper.Height * Zoom) > 0.01)
+        if (places.Length != Pages.Count)
+            return;
+        // NOTE: an infinite page begins in the corner of the view, and one with a size never does.
+        if (RunOf(Current) != run || IsInfinite(Current) != (places[Current].X == 0))
+        {
+            Turn(Current);
+            return;
+        }
+        if (n < run.First || n > run.Last)
+            return;
+        var (width, height) = Room(n);
+        if (Math.Abs(places[n].W - width * Zoom) > 0.01 || Math.Abs(places[n].H - height * Zoom) > 0.01)
             PlacePages();
     }
 
@@ -150,6 +160,9 @@ public sealed partial class Canvas
         Unpick();
         var paper = Pages[Math.Clamp(at - 1, 0, Pages.Count - 1)].Leaf.Paper;
         Added(open.Add(at, new Leaf { Paper = paper }.Fitted()));
+        // NOTE: whoever is typing goes on typing, and a page begins with its title.
+        if (Tool == Tool.Text)
+            StartTitle(Current);
     }
 
     public void DuplicatePage(Page page)
@@ -198,14 +211,18 @@ public sealed partial class Canvas
             return;
         Unpick();
         var stay = reader;
+        StayAtReader();
         PlacePages();
-        current = Math.Min(Current, places.Length - 1);
         Scrolled();
         if (stay is not null && stay != CurrentPage && Pages.Contains(stay))
             GoTo(stay);
         Moved?.Invoke();
         PagesChanged?.Invoke();
     }
+
+    /// <summary>Finds the number the page in view has now, or that of the one in its place.</summary>
+    void StayAtReader() =>
+        current = reader is not null && Pages.ToList().IndexOf(reader) is >= 0 and var n ? n : Math.Clamp(Current, 0, Math.Max(0, Pages.Count - 1));
 
     /// <summary>Crumples a page up and throws it into the bin, from where undo brings it back.</summary>
     public void DeletePage(Page page)
@@ -280,24 +297,56 @@ public sealed partial class Canvas
     {
         FinishTyping();
         Unpick();
+        ChangePapers(_ => paper);
+    }
+
+    /// <summary>Gives every page of the section the size of a paper. Each keeps its own colour and lines.</summary>
+    public void SetSizeOfAll(Paper size)
+    {
+        FinishTyping();
+        Unpick();
+        ChangePapers(p => p.Sized(size));
+    }
+
+    void ChangePapers(Func<Paper, Paper> change)
+    {
         var changes = new List<(Page, Leaf)>();
-        foreach (var page in Pages.Where(p => p.Leaf.Paper != paper))
+        var full = 0;
+        foreach (var page in Pages)
         {
+            var paper = change(page.Leaf.Paper);
+            // NOTE: the size of an infinite page is only that of what is on it.
+            if (paper == page.Leaf.Paper || paper.Endless && paper.Sized(page.Leaf.Paper) == page.Leaf.Paper)
+                continue;
             page.Load();
             if (!page.CanChange)
                 continue;
+            var next = Papered(page, paper);
+            if (page.Leaf.Paper.Endless && !paper.Endless && !IsWithin(next))
+            {
+                full++;
+                next = Papered(page, paper.Sized(page.Leaf.Paper));
+            }
             changes.Add((page, page.Leaf));
-            page.Change(Papered(page, paper));
+            page.Change(next);
         }
         if (changes.Count > 0)
             Remember([.. changes]);
         PagesChanged?.Invoke();
+        if (full > 0)
+            Tell(
+                full == 1
+                    ? "One page has too much on it for this size and stays infinite."
+                    : $"{full} pages have too much on them for this size and stay infinite."
+            );
     }
+
+    static bool IsWithin(Leaf leaf) => leaf.Reach() is var (right, bottom) && right <= leaf.Paper.Width + 1 && bottom <= leaf.Paper.Height + 1;
 
     public void SetTitle(Page page, string title)
     {
         page.Load();
-        Do(page, page.Leaf with { Title = title });
+        Do(page, page.Leaf with { Title = title, Headed = title != "" && Heading.Of(page.Leaf).IsOpen });
         PagesChanged?.Invoke();
     }
 
@@ -365,33 +414,44 @@ public sealed partial class Canvas
         var clipboard = ground.GetClipboard();
         // NOTE: as long as nothing was copied elsewhere, what is pasted is what was copied here, with looks and strokes.
         var isOurs = clipboard.IsLocal();
-        if (typing is { } open)
+        if (isOurs && heldThings is { } things)
         {
-            if (isOurs && heldText is not null)
-                open.Typist.Insert(heldText);
-            else if (await clipboard.ReadTextAsync() is { Length: > 0 } words && typing == open)
-                open.Typist.Insert(Passage.Of(words, open.Typist.Look));
+            FinishTyping();
+            Add(things);
+            return;
+        }
+        var holds = Clipboards.Look(clipboard);
+        if (holds.Files && (await Clipboards.ReadFiles(clipboard)).Where(Pictures.IsNamed).ToList() is { Count: > 0 } files)
+        {
+            foreach (var file in files)
+                AddPicture(await File.ReadAllBytesAsync(file), Path.GetExtension(file).ToLowerInvariant());
+            return;
+        }
+        // NOTE: some programs give a picture of their text as well. Whoever is typing wants the words then.
+        if (holds.Picture && !(holds.Text && typing is not null))
+        {
+            if (await Clipboards.ReadTexture(clipboard) is { } texture)
+                AddPicture(Clipboards.Png(texture), ".png");
+            else
+                Tell("The picture could not be read.");
+            return;
+        }
+        if (!holds.Text)
+            return;
+        var open = typing;
+        var text =
+            isOurs && heldText is not null ? heldText
+            : await clipboard.ReadTextAsync() is { Length: > 0 } plain ? Passage.Of(plain, open?.Typist.Look ?? Choices.Look)
+            : null;
+        if (text is null || typing != open)
+            return;
+        if (open is not null)
+        {
+            open.Typist.Insert(text);
             Typed();
             return;
         }
         if (CurrentPage is not { CanChange: true } page)
-            return;
-        if (isOurs && heldThings is { } things)
-        {
-            Add(things);
-            return;
-        }
-        if (clipboard.GetFormats().ToString() is var formats && formats.Contains("image/") || formats.Contains("GdkTexture"))
-        {
-            if (await Clipboards.ReadTexture(clipboard) is { } texture)
-                AddPicture(Clipboards.Png(texture), ".png");
-            return;
-        }
-        var text =
-            isOurs && heldText is not null ? heldText
-            : await clipboard.ReadTextAsync() is { Length: > 0 } plain ? Passage.Of(plain, Choices.Look)
-            : null;
-        if (text is null)
             return;
         var (x, y) = Aim(200, 40);
         AddItem(page, new TextItem { Text = text, Place = new(x, y, x, y) });
@@ -401,13 +461,13 @@ public sealed partial class Canvas
     (double X, double Y) Aim(double width, double height)
     {
         var n = Current;
-        var paper = Pages[n].Leaf.Paper;
-        var at = ToView(n, new Area(0, 0, paper.Width, paper.Height));
+        var room = Room(n);
+        var at = ToView(n, new Area(0, 0, room.Width, room.Height));
         var middle = (X: (Math.Max(0, at.X0) + Math.Min(ViewWidth, at.X1)) / 2, Y: (Math.Max(0, at.Y0) + Math.Min(ViewHeight, at.Y1)) / 2);
         if (pointer is { } p && at.Holds(p.X, p.Y))
             middle = p;
         var (x, y) = On(n, middle.X, middle.Y);
-        return (Math.Clamp(x - width / 2, 0, Math.Max(0, paper.Width - width)), Math.Clamp(y - height / 2, 0, Math.Max(0, paper.Height - height)));
+        return (Math.Clamp(x - width / 2, 0, Math.Max(0, room.Width - width)), Math.Clamp(y - height / 2, 0, Math.Max(0, room.Height - height)));
     }
 
     void AddItem(Page page, Item item)
@@ -431,12 +491,12 @@ public sealed partial class Canvas
             || page.Leaf.Items.Any(i => things.Items.Any(t => Near(t.Place.Moved(dx, dy), i.Place)))
         )
             (dx, dy) = (dx + Beside, dy + Beside);
-        if (ToView(Current, things.Bounds.Moved(dx, dy)) is var at && (at.Y1 < 0 || at.Y0 > ViewHeight))
+        if (ToView(Current, things.Bounds.Moved(dx, dy)) is var at && (at.Y1 < 0 || at.Y0 > ViewHeight || at.X1 < 0 || at.X0 > ViewWidth))
         {
             var (x, y) = Aim(things.Bounds.Width, things.Bounds.Height);
             (dx, dy) = (x - things.Bounds.X0, y - things.Bounds.Y0);
         }
-        (dx, dy) = Kept(things.Bounds, dx, dy, paper);
+        (dx, dy) = Kept(things.Bounds, dx, dy, Room(Current));
         var items = things.Items.Select(i => PageArt.Fit(page.Adopt(i, things.Page).Moved(dx, dy), paper)).ToArray();
         var ink = things.Ink.Select(s => s.Moved(dx, dy)).ToArray();
         Do(page, page.Leaf with { Items = [.. page.Leaf.Items, .. items], Ink = [.. page.Leaf.Ink, .. ink] });
@@ -472,7 +532,7 @@ public sealed partial class Canvas
             return;
         }
         var paper = page.Leaf.Paper;
-        var scale = Math.Min(PointsPerPixel, Math.Min(paper.Width * MostWide / width, Math.Min(paper.Height, 842) * MostHigh / height));
+        var scale = Math.Min(PointsPerPixel, Math.Min(paper.UsualWidth * MostWide / width, Math.Min(paper.Height, 842) * MostHigh / height));
         var (x, y) = Aim(width * scale, height * scale);
         AddItem(page, picture with { Place = new(x, y, x + width * scale, y + height * scale) });
     }
@@ -485,9 +545,11 @@ public sealed partial class Canvas
         if (CurrentPage is not { CanChange: true } page)
             return;
         FinishTyping();
-        var width = page.Leaf.Paper.Width - 2 * Edge;
-        var (_, y) = Aim(width, rows * RowHeight);
-        var table = (TableItem)PageArt.Fit(TableItem.New(rows, columns, width, Choices.Look) with { Place = new(Edge, y, Edge, y) }, page.Leaf.Paper);
+        var width = page.Leaf.Paper.UsualWidth - 2 * Edge;
+        var (x, y) = Aim(width, rows * RowHeight);
+        // NOTE: on a sheet a table goes from edge to edge. An infinite page may be looked at anywhere.
+        x = page.Leaf.Paper.Endless ? Math.Max(Edge, x) : Edge;
+        var table = (TableItem)PageArt.Fit(TableItem.New(rows, columns, width, Choices.Look) with { Place = new(x, y, x, y) }, page.Leaf.Paper);
         Do(page, page.Leaf.Put(table));
         Use(Tool.Text);
         StartTyping(Current, table, table.Place.X0 + 1, table.Place.Y0 + 1);
@@ -510,9 +572,16 @@ public sealed partial class Canvas
     void StartCrumple(int n)
     {
         closing = null;
-        if (n < 0 || !IsLively || gauge.GetWidth() == 0)
+        if (n < run.First || n > run.Last || !IsLively || gauge.GetWidth() == 0)
             return;
         var page = Pages[n];
+        if (IsInfinite(n))
+        {
+            page.Load();
+            var all = new Area(0, 0, ViewWidth, ViewHeight);
+            crumple = (new Crumple(all, all, ViewWidth / 2, page.Leaf.Paper.Colour, InView(page)), Environment.TickCount64);
+            return;
+        }
         var (x, y) = Origin(n);
         var sheet = new Area(x, y, x + places[n].W, y + places[n].H);
         var view = new Area(0, 0, ViewWidth, ViewHeight);
@@ -525,12 +594,26 @@ public sealed partial class Canvas
         crumple = (new Crumple(sheet, seen, room, page.Leaf.Paper.Colour, PageArt.Small(page, places[n].W, 1)), Environment.TickCount64);
     }
 
+    /// <summary>What can be seen of an infinite page, as a picture.</summary>
+    Cairo.ImageSurface InView(Page page)
+    {
+        var surface = Brushes.Surface((int)Math.Ceiling(ViewWidth), (int)Math.Ceiling(ViewHeight));
+        using var on = new Cairo.Context(surface);
+        on.Translate(-Left, TopRoom - Top);
+        on.Scale(Zoom, Zoom);
+        PageArt.Draw(on, page, page.Leaf, PageArt.Without.Nothing);
+        return surface;
+    }
+
     /// <summary>Places the pages that are left, and lets them move up from where they were.</summary>
     void CloseUp()
     {
         Unpick();
+        var isGone = reader is null || !Pages.Contains(reader);
+        StayAtReader();
         PlacePages();
-        current = Math.Min(Current, places.Length - 1);
+        if (isGone && IsInfinite(Current))
+            ScrollTo(0, 0);
         if (closing is { } gap)
             closing = gap with { TopAfter = Top };
         Scrolled();

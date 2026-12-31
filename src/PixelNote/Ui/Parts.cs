@@ -46,6 +46,40 @@ static partial class Parts
         return menu;
     }
 
+    /// <summary>Opens a menu at a place of a widget. The widget has to outlive the menu.</summary>
+    public static void ShowMenu(Gtk.Widget over, double x, double y, params Gtk.Widget[] lines)
+    {
+        var menu = Menu(lines);
+        menu.SetParent(over);
+        menu.Halign = Gtk.Align.Start;
+        menu.SetPointingTo(
+            new()
+            {
+                X = (int)x,
+                Y = (int)y,
+                Width = 1,
+                Height = 1,
+            }
+        );
+        // NOTE: a little later, because the line that was chosen does its work after the menu has closed.
+        menu.OnClosed += (_, _) => Later(0, menu.Unparent);
+        menu.Kept().Popup();
+    }
+
+    /// <summary>Opens a menu with a right click on a widget, which may go away while the menu is open. What it belongs to may not.</summary>
+    public static void RightClick(this Gtk.Widget on, Func<Gtk.Widget> over, Func<Gtk.Widget[]> lines)
+    {
+        const uint Secondary = 3;
+        var click = Gtk.GestureClick.New();
+        click.Button = Secondary;
+        click.OnPressed += (_, at) =>
+        {
+            if (on.TranslateCoordinates(over(), at.X, at.Y, out var x, out var y))
+                ShowMenu(over(), x, y, lines());
+        };
+        on.AddController(click.Kept());
+    }
+
     /// <summary>A button that shows what is chosen and opens a menu with the rest.</summary>
     public static Gtk.MenuButton Choice(string now, string tip, Gtk.Popover menu)
     {

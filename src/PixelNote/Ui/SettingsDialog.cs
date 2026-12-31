@@ -27,9 +27,9 @@ static class SettingsDialog
             all.Append(button.Kept());
         }
 
-        var tools = Parts.Words("Drawing and typing", "section");
+        var tools = Parts.Words("Toolbar", "section");
         tools.MarginTop = 14;
-        var hide = Gtk.CheckButton.NewWithLabel("Hide colours and sizes when not in use");
+        var hide = Gtk.CheckButton.NewWithLabel("Hide the tool options automatically");
         hide.Active = Store.Settings.HideTools;
         hide.OnToggled += (_, _) =>
         {
@@ -38,7 +38,27 @@ static class SettingsDialog
         };
         all.Append(tools);
         all.Append(hide.Kept());
-        all.Append(Parts.Wrapped("Click the tool again to bring them back.", "quiet", "small"));
+        all.Append(Parts.Wrapped("The colours and sizes under the toolbar. Click the tool again to bring them back.", "quiet", "small"));
+
+        var cursor = Parts.Words("Pen cursor", "section");
+        cursor.MarginTop = 14;
+        all.Append(cursor);
+        Gtk.CheckButton? cross = null;
+        foreach (var (kind, name) in new[] { (PenCursor.Cross, "Crosshair"), (PenCursor.Arrow, "Arrow") })
+        {
+            var button = Gtk.CheckButton.NewWithLabel(name);
+            button.SetGroup(cross);
+            cross ??= button;
+            button.Active = Store.Settings.PenCursor == kind;
+            button.OnToggled += (_, _) =>
+            {
+                if (!button.Active)
+                    return;
+                Store.Settings.PenCursor = kind;
+                Store.SaveSettings();
+            };
+            all.Append(button.Kept());
+        }
 
         var where = Parts.Words("Notes folder", "section");
         where.MarginTop = 14;
