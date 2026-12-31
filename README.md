@@ -75,6 +75,10 @@ It goes into your home folder and needs no password. `./install.sh --remove` tak
 
 To be honest, the design and the art style are mine, and everything else was done by Claude Opus 5.6. So that's 99% Claude. I just did the 1%, because I'm a dumb human.
 
+Me, talking to Claude about stuff I don't know about:
+
+<a href="https://tenor.com/view/star-lord-like-plan-sucks-let-me-gif-18108880"><img src="docs/your-plan-sucks.gif" width="420" alt="Star-Lord in Avengers: Infinity War: I like your plan, except it sucks, so let me do the plan and that way it might be really good."></a>
+
 Me, trying to get this done:
 
 <a href="https://tenor.com/view/xqc-claude-faster-whiplash-gemini-gif-17858988130879537003"><img src="https://media1.tenor.com/m/99ffFYT9_2sAAAAC/xqc-claude.gif" width="420" alt="xQc as the teacher in Whiplash, shouting at the drummer to go faster"></a>
