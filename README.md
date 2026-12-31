@@ -23,6 +23,8 @@ Congratulations OneNote, you are being open sourced.
 
 There might be other note apps that are way better than this one. This is for my own use, but it's going to be my daily driver on Ubuntu, so I'll be adding a lot to it. It's my main focus now.
 
+<a href="https://tenor.com/view/plan-gif-19575319"><img src="https://media1.tenor.com/m/JE0YXVxsu_4AAAAC/plan.gif" width="420" alt="Star-Lord in Guardians of the Galaxy: I have part of a plan!"></a>
+
 I hope this inspires you to make whatever Windows alternative you have been thinking about. I also made a PDF reader, [Pixel PDF](https://github.com/dreadwing5/pixel-pdf), as my alternative to Edge and Adobe Acrobat, so go check that out. I just like making cool stuff with a simple design.
 
 ## What it does
