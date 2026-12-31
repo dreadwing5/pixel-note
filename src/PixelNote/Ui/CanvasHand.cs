@@ -154,7 +154,7 @@ public sealed partial class Canvas
             {
                 Tool.Pan => "grab",
                 Tool.Erase => "none",
-                Tool.Pen or Tool.Marker or Tool.Shape => "crosshair",
+                Tool.Pen or Tool.Marker or Tool.Shape => Choices.PenCursor == PenCursor.Arrow ? "default" : "crosshair",
                 Tool.Text => ItemAt(n, px, py) switch
                 {
                     TableItem table when EdgeAt(table, px) is not null => "col-resize",

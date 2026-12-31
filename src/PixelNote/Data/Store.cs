@@ -4,6 +4,12 @@ using PixelNote.Notes;
 
 namespace PixelNote.Data;
 
+public enum PenCursor
+{
+    Cross,
+    Arrow,
+}
+
 /// <summary>The colour and width a pen was last used with.</summary>
 public sealed class PenChoice
 {
@@ -56,6 +62,9 @@ public sealed class Settings
 
     /// <summary>Whether the colours and sizes of a tool go away when they are not used.</summary>
     public bool HideTools { get; set; } = true;
+
+    /// <summary>What the mouse looks like while it writes or draws.</summary>
+    public PenCursor PenCursor { get; set; }
     public int Width { get; set; } = 1280;
     public int Height { get; set; } = 900;
     public bool Maximized { get; set; }

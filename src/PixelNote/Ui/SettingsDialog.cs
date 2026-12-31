@@ -40,6 +40,26 @@ static class SettingsDialog
         all.Append(hide.Kept());
         all.Append(Parts.Wrapped("The colours and sizes under the toolbar. Click the tool again to bring them back.", "quiet", "small"));
 
+        var cursor = Parts.Words("Pen cursor", "section");
+        cursor.MarginTop = 14;
+        all.Append(cursor);
+        Gtk.CheckButton? cross = null;
+        foreach (var (kind, name) in new[] { (PenCursor.Cross, "Crosshair"), (PenCursor.Arrow, "Arrow") })
+        {
+            var button = Gtk.CheckButton.NewWithLabel(name);
+            button.SetGroup(cross);
+            cross ??= button;
+            button.Active = Store.Settings.PenCursor == kind;
+            button.OnToggled += (_, _) =>
+            {
+                if (!button.Active)
+                    return;
+                Store.Settings.PenCursor = kind;
+                Store.SaveSettings();
+            };
+            all.Append(button.Kept());
+        }
+
         var where = Parts.Words("Notes folder", "section");
         where.MarginTop = 14;
         var path = Parts.Words(Store.Settings.Root);
