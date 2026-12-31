@@ -62,7 +62,13 @@ static partial class Parts
             }
         );
         // NOTE: a little later, because the line that was chosen does its work after the menu has closed.
-        menu.OnClosed += (_, _) => Later(0, menu.Unparent);
+        menu.OnClosed += (_, _) => Later(0, () =>
+            {
+                // NOTE: a last move of the mouse can reach a closed menu, and GTK 4 then ends the app when it looks for the menu's window.
+                // Greying the menu out makes it look anew for what is under the mouse.
+                menu.Sensitive = false;
+                menu.Unparent();
+            });
         menu.Kept().Popup();
     }
 

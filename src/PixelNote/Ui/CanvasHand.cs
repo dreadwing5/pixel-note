@@ -34,7 +34,6 @@ public sealed partial class Canvas
         Choosing,
         Boxing,
         Column,
-        Widening,
     }
 
     static Settings Choices => Store.Settings;
@@ -151,9 +150,8 @@ public sealed partial class Canvas
         window.SetCursorFromName(
             doing == Doing.Panning ? "grabbing"
             : AddPlace().Holds(x, y) ? "pointer"
-            : doing == Doing.Widening || doing == Doing.Nothing && HoldAt(n, x, y).Hold == Hold.Width ? "ew-resize"
             : doing == Doing.Moving && Tool == Tool.Text ? "grabbing"
-            : doing == Doing.Nothing && HoldAt(n, x, y).Hold == Hold.Move ? "grab"
+            : doing == Doing.Nothing && HoldAt(n, x, y).IsOnHandle ? "grab"
             : IsOverTyping(n, px, py) ? "text"
             : doing == Doing.Nothing && !(pen.IsPen && Tool is not (Tool.Select or Tool.Text)) && IsForTitle(n, x, y) ? "text"
             : Tool switch
@@ -211,9 +209,9 @@ public sealed partial class Canvas
             ShowCursor();
             return;
         }
-        if (button == Primary && HoldAt(n, x, y) is { Item: { } held, Hold: not Hold.None and var hold })
+        if (button == Primary && HoldAt(n, x, y) is { Item: { } held, IsOnHandle: true })
         {
-            TakeHold(n, held, hold);
+            TakeHold(n, held);
             return;
         }
         if (IsOverTyping(n, px, py))
@@ -295,9 +293,6 @@ public sealed partial class Canvas
             case Doing.Choosing:
                 ChooseTo(px, py, n);
                 break;
-            case Doing.Widening:
-                DragWidth(x);
-                break;
             case Doing.Boxing when !IsStill(x, y):
                 var (ox, oy) = On(dragFrom.Page, x, y);
                 box = Area.Of(dragFrom.X, dragFrom.Y, ox, oy);
@@ -352,9 +347,6 @@ public sealed partial class Canvas
             case Doing.Looping or Doing.Moving or Doing.Resizing or Doing.Column:
                 DropPicked(done, x, y);
                 break;
-            case Doing.Widening:
-                DropWidth();
-                break;
         }
         TypeAgain();
         ShowCursor();
@@ -367,7 +359,6 @@ public sealed partial class Canvas
     {
         if (doing == Doing.Erasing && strokeOn is { } page && before is { } old)
             Remember(page, old);
-        DropWidth();
         typedLast = null;
         (doing, stroke, strokeOn, shape, before, box, loop, drop) = (Doing.Nothing, null, null, [], null, null, [], null);
         dots.Clear();
