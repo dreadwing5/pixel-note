@@ -114,9 +114,9 @@ sealed class ToolStrip
         // NOTE: drawn anew only when it would look different, as this runs with every letter.
         object wanted = canvas.Tool switch
         {
-            Tool.Pen => (now.Pen, now.Of(now.Pen).Colour, now.Of(now.Pen).Width),
-            Tool.Marker => (now.Of(PenKind.Marker).Colour, now.Of(PenKind.Marker).Width, now.StraightMarker),
-            Tool.Shape => (now.Shape, now.ShapeColour, now.ShapeWidth),
+            Tool.Pen => (now.Pen, now.Of(now.Pen).Colour, now.Of(now.Pen).Width, now.PenCursor),
+            Tool.Marker => (now.Of(PenKind.Marker).Colour, now.Of(PenKind.Marker).Width, now.StraightMarker, now.PenCursor),
+            Tool.Shape => (now.Shape, now.ShapeColour, now.ShapeWidth, now.PenCursor),
             Tool.Erase => (now.EraseWhole, now.EraserSize),
             _ => (canvas.LookNow, canvas.KindNow, canvas.SideNow, canvas.IsTyping, canvas.IsInTable),
         };
@@ -143,6 +143,8 @@ sealed class ToolStrip
                 Colours(Palette.Inks, pen.Colour, colour => pen.Colour = colour);
                 Line();
                 Widths(Palette.PenWidths, pen.Width, width => pen.Width = width);
+                Line();
+                Cursor(now);
                 break;
             case Tool.Marker:
                 var marker = now.Of(PenKind.Marker);
@@ -151,6 +153,7 @@ sealed class ToolStrip
                 Widths(Palette.MarkerWidths, marker.Width, width => marker.Width = width);
                 Line();
                 options.Append(Option("straight", "Straight lines", now.StraightMarker, () => now.StraightMarker = !now.StraightMarker));
+                Cursor(now);
                 break;
             case Tool.Shape:
                 foreach (var (kind, icon, tip) in Shapes)
@@ -159,6 +162,8 @@ sealed class ToolStrip
                 Colours(Palette.Inks, now.ShapeColour, colour => now.ShapeColour = colour);
                 Line();
                 Widths(Palette.PenWidths, now.ShapeWidth, width => now.ShapeWidth = width);
+                Line();
+                Cursor(now);
                 break;
             case Tool.Erase:
                 options.Append(Option("whole", "Whole strokes", now.EraseWhole, () => now.EraseWhole = true));
@@ -171,6 +176,13 @@ sealed class ToolStrip
                 break;
         }
         Line();
+    }
+
+    /// <summary>Lets the mouse stay an arrow while it draws.</summary>
+    void Cursor(Settings now)
+    {
+        var isArrow = now.PenCursor == PenCursor.Arrow;
+        options.Append(Option("select", "Arrow instead of a crosshair", isArrow, () => now.PenCursor = isArrow ? PenCursor.Cross : PenCursor.Arrow));
     }
 
     void Line()
