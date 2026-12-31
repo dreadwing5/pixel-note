@@ -759,7 +759,7 @@ public sealed class Window : ICommands, INotebookCommands, IShelfCommands
             new("App", "Export", ["<Control>e"], Export, Reach.Always),
             new("App", "Print this section", ["<Control>p"], Print, Reach.Always),
             new("App", "Settings", ["<Control>comma"], ShowSettings, Reach.Always),
-            new("App", "Close", ["<Control>w"], frame.Close, Reach.Always),
+            new("App", "Quit", ["<Control>q", "<Control>w"], frame.Close, Reach.Always),
             new("App", "Keyboard shortcuts", ["F1"], ShowKeys, Reach.Always),
             new("App", "Stop typing, or put the tool away", ["Escape"], Escape, Reach.Always),
         ];
