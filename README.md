@@ -79,10 +79,6 @@ Me, talking to Claude about stuff I don't know about:
 
 <a href="https://tenor.com/view/star-lord-like-plan-sucks-let-me-gif-18108880"><img src="docs/your-plan-sucks.gif" width="420" alt="Star-Lord in Avengers: Infinity War: I like your plan, except it sucks, so let me do the plan and that way it might be really good."></a>
 
-Me, trying to get this done:
-
-<a href="https://tenor.com/view/xqc-claude-faster-whiplash-gemini-gif-17858988130879537003"><img src="https://media1.tenor.com/m/99ffFYT9_2sAAAAC/xqc-claude.gif" width="420" alt="xQc as the teacher in Whiplash, shouting at the drummer to go faster"></a>
-
 But I'm going to read the whole code. That's my goal for 2027. A lot of people called me out when I shared my personal website, and I took it to heart. So this is my principle now: I make a prototype, and then I learn everything about it. Making things is not the same as learning, and we humans need to adapt and learn a lot too.
 
 The idea is built, and that's the great part: I have something solid to work towards, and it will keep me motivated. If anything is wrong with it, I take full responsibility.
