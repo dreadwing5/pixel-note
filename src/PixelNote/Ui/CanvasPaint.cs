@@ -324,8 +324,8 @@ public sealed partial class Canvas
         }
         if (stroke is not null && strokeOn is not null && stroke.Kind != PenKind.Marker)
             DrawStroke(on, Pages.ToList().IndexOf(strokeOn));
-        DrawPointedAt(on);
         DrawTyping(on);
+        DrawHandles(on);
         DrawPicked(on);
         DrawHand(on);
     }

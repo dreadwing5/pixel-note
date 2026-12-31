@@ -35,9 +35,10 @@ public sealed partial class Canvas
 
     const uint BlinkMs = 530;
     const double EdgeReach = 5,
-        FrameRoom = 5,
-        NarrowestFrame = 40,
-        GripHigh = 12;
+        HandleAway = 6,
+        MoveSide = 24,
+        WidthWide = 4,
+        WidthHigh = 20;
 
     /// <summary>How far a new text begins over the place that was clicked, as a share of its size.</summary>
     const double Up = 0.7;
@@ -208,6 +209,7 @@ public sealed partial class Canvas
         var paper = open.Page.Leaf.Paper;
         if (changed)
         {
+            pointedAt = default;
             open.Item = PageArt.Fit(
                 open.Item is TableItem table
                     ? table.With(open.Cell!.Value.Row, open.Cell.Value.Column, open.Typist.Text)
@@ -294,80 +296,157 @@ public sealed partial class Canvas
         Redraw();
     }
 
-    // ---- Moving a text while the text tool is in hand ----
+    // ---- Moving a text, and making it wider or narrower, while the text tool is in hand ----
 
-    /// <summary>The text or table under the pointer, which shows a bar to move it by.</summary>
-    Item? pointedAt;
-
-    /// <summary>The frame around a text in the view.</summary>
-    Area FrameOf(int n, Item item)
+    /// <summary>What a text shows beside it: a handle to move it by, and one on its right edge that makes it wider or narrower.</summary>
+    enum Hold
     {
-        var frame = item.Place.Grow(FrameRoom);
-        return ToView(n, frame with { X1 = Math.Max(frame.X1, frame.X0 + NarrowestFrame) });
+        None,
+        Move,
+        Width,
     }
 
-    /// <summary>The bar on top of the frame.</summary>
-    static Area GripOn(Area frame) => new(frame.X0 - 1, frame.Y0 - GripHigh, frame.X1 + 1, frame.Y0);
+    /// <summary>The text or table under the pointer, and which of its handles.</summary>
+    (Item? Item, Hold Hold) pointedAt;
 
-    static bool HasGrip(Item item) => item is TextItem or TableItem;
+    /// <summary>The text that was being typed when it was taken hold of. Typing goes on in it afterwards.</summary>
+    (string Id, Spot Caret)? typedLast;
 
-    /// <summary>The text or table at a spot in the view, counting its frame and its bar.</summary>
-    Item? BoxAt(int n, double x, double y)
+    /// <summary>The page before a text on it got another width, and how wide the text was.</summary>
+    (Page Page, Leaf Before, TextItem Text)? widening;
+
+    /// <summary>The handle left of the first line, in the view.</summary>
+    Area MoveHandle(int n, Item item)
     {
-        if (Pages.ElementAtOrDefault(n) is not { CanChange: true } page || n < run.First || n > run.Last)
-            return null;
-        bool Holds(Item item) => FrameOf(n, item) is var frame && (frame.Holds(x, y) || GripOn(frame).Holds(x, y));
-        return typing is { } open && open.Page == page && Holds(open.Item) ? open.Item : page.Leaf.Items.LastOrDefault(i => HasGrip(i) && Holds(i));
+        var at = ToView(n, item.Place);
+        var middle = item is TextItem text && PageArt.Set(text, Pages[n].Leaf.Paper).CaretAt(new(0, 0)) is var first ? first.Y + first.Height / 2 : 14;
+        // NOTE: a text at the edge of the view still has to be got hold of.
+        var (x, y) = (Math.Round(Math.Max(0, at.X0 - HandleAway - MoveSide)), Math.Round(at.Y0 + middle * Zoom - MoveSide / 2));
+        return new(x, y, x + MoveSide, y + MoveSide);
     }
 
-    /// <summary>The text or table that a press at a spot in the view takes hold of: by its bar, or by its frame while it is being typed.</summary>
-    Item? GripAt(int n, double x, double y)
+    /// <summary>The handle on the right edge, in the view.</summary>
+    Area WidthHandle(int n, Item item)
     {
-        const double Inside = 3,
-            Outside = 4;
-        if (typing is null && Tool != Tool.Text || BoxAt(n, x, y) is not { } item)
-            return null;
-        var frame = FrameOf(n, item);
-        if (GripOn(frame).Holds(x, y))
-            return item;
-        var isEdge = frame.Grow(Outside).Holds(x, y) && !frame.Grow(-Inside).Holds(x, y);
-        return isEdge && item is TextItem && item.Id == typing?.Item.Id ? item : null;
+        var at = ToView(n, item.Place);
+        var (x, y) = (Math.Round(at.X1 + HandleAway), Math.Round(at.Middle.Y - WidthHigh / 2));
+        return new(x, y, x + WidthWide, y + WidthHigh);
     }
 
-    void TakeByGrip(int n, Item item)
+    /// <summary>The text or table at a spot in the view, counting its handles and the way to them.</summary>
+    (Item? Item, Hold Hold) HoldAt(int n, double x, double y)
+    {
+        const double Reach = 4;
+        if (typing is null && Tool != Tool.Text || Pages.ElementAtOrDefault(n) is not { CanChange: true } page || n < run.First || n > run.Last)
+            return default;
+        if (typing is { } open && open.Page == page && Of(open.Item) is { Item: not null } typed)
+            return typed;
+        return page.Leaf.Items.Reverse().Where(i => i is TextItem or TableItem && i.Id != typing?.Item.Id).Select(Of).FirstOrDefault(h => h.Item is not null);
+
+        (Item? Item, Hold Hold) Of(Item item)
+        {
+            if (MoveHandle(n, item) is var move && move.Holds(x, y, Reach))
+                return (item, Hold.Move);
+            if (item is TextItem && WidthHandle(n, item).Holds(x, y, Reach))
+                return (item, Hold.Width);
+            var all = ToView(n, item.Place).Grow(HitReach).With(move);
+            return ((item is TextItem ? all.With(WidthHandle(n, item)) : all).Holds(x, y) ? item : null, Hold.None);
+        }
+    }
+
+    void TakeHold(int n, Item item, Hold hold)
     {
         var page = Pages[n];
+        typedLast = typing is { Cell: null } open && open.Item.Id == item.Id ? (item.Id, open.Typist.Caret) : null;
         FinishTyping();
         // NOTE: what was just typed is on the page as a newer item, and an empty text is not there at all.
         if (page.Leaf.Items.FirstOrDefault(i => i.Id == item.Id) is not { } now)
             return;
-        SetPick(new(page, [now], []));
-        doing = Doing.Moving;
+        if (hold == Hold.Width && now is TextItem text)
+            (doing, widening) = (Doing.Widening, (page, page.Leaf, text));
+        else
+        {
+            SetPick(new(page, [now], []));
+            doing = Doing.Moving;
+            Parts.Later(EdgeScrollMs, ScrollAtEdge);
+        }
         ShowCursor();
-        Parts.Later(EdgeScrollMs, ScrollAtEdge);
     }
 
-    /// <summary>Shows how to take hold of the text under the pointer.</summary>
-    void DrawPointedAt(Gtk.Snapshot on)
+    /// <summary>Makes the text as wide as it is dragged. Its words go on in the next line right away.</summary>
+    void DragWidth(double x)
     {
-        if (pointedAt is not { } item || Tool != Tool.Text || doing != Doing.Nothing || picked is not null || item.Id == typing?.Item.Id)
+        const double Narrowest = 40;
+        if (widening is not var (page, _, text) || Pages.ToList().IndexOf(page) is var n && n < 0)
             return;
-        var n = Pages.ToList().FindIndex(p => p.Leaf.Items.Contains(item));
-        if (n < run.First || n > run.Last)
-            return;
-        Frame(on, FrameOf(n, item), dashed: true);
-        DrawGrip(on, FrameOf(n, item));
+        var most = Math.Max(Narrowest, Room(n).Width - text.Place.X0);
+        var width = Math.Clamp(text.Place.Width + (x - pressed.X) / Zoom, Narrowest, most);
+        var old = page.Leaf;
+        var sized = PageArt.Fit(Wider(text, width), old.Paper);
+        page.Change(old.Put(sized));
+        Refresh(page, old);
+        pointedAt = (sized, Hold.Width);
     }
 
-    static void DrawGrip(Gtk.Snapshot on, Area frame)
+    void DropWidth()
     {
-        const double Dot = 2,
-            Apart = 5;
-        var bar = GripOn(frame);
-        on.AppendColor(Rgba(Theme.Now.Bar), Rect(bar));
-        var (x, y) = (Math.Round(bar.Middle.X), Math.Round(bar.Middle.Y));
-        for (var i = -2; i <= 2; i++)
-            on.AppendColor(Rgba(Theme.Now.Page), Rect(x + i * Apart - Dot / 2, y - Dot / 2, Dot, Dot));
+        if (widening is not var (page, before, _))
+            return;
+        widening = null;
+        Remember(page, before);
+    }
+
+    /// <summary>Goes on typing where it was left to move the text or to change its width.</summary>
+    void TypeAgain()
+    {
+        if (typedLast is not var (id, caret))
+            return;
+        typedLast = null;
+        if (Pages.FirstOrDefault(p => p.Leaf.Items.Any(i => i.Id == id)) is not { } page || page.Leaf.Items.First(i => i.Id == id) is not TextItem text)
+            return;
+        var typist = new Typist(text.Text);
+        typist.Place(caret, false);
+        Begin(new(page, text, page.Leaf, typist, null));
+    }
+
+    /// <summary>Shows the handles of the text under the pointer. The one to move it by stays while the text is being typed.</summary>
+    void DrawHandles(Gtk.Snapshot on)
+    {
+        const double Edge = 2,
+            Dot = 4,
+            Apart = 6;
+        if (picked is not null || doing is not (Doing.Nothing or Doing.Widening or Doing.Choosing))
+            return;
+        if (typing is { } open)
+            Show(open.Item, open.Item.Id == pointedAt.Item?.Id);
+        if (pointedAt.Item is { } item && item.Id != typing?.Item.Id)
+            Show(item, true);
+
+        void Show(Item known, bool isPointedAt)
+        {
+            var isTyped = known.Id == typing?.Item.Id;
+            var n = Pages.ToList().FindIndex(p => isTyped ? p == typing!.Page : p.Leaf.Items.Any(i => i.Id == known.Id));
+            if (n < run.First || n > run.Last)
+                return;
+            // NOTE: it may have been moved or changed since the pointer came over it.
+            var item = isTyped ? known : Pages[n].Leaf.Items.First(i => i.Id == known.Id);
+            var paper = Pages[n].Leaf.Paper;
+            Gdk.RGBA Ink(double share) => Rgba($"#{Tone.Mix(paper.Colour, paper.IsDark ? 0xffffffu : 0x242329u, share):x6}");
+            var held = isPointedAt ? pointedAt.Hold : Hold.None;
+            var bar = Rgba(Theme.Now.Bar);
+            if (doing != Doing.Widening)
+            {
+                var move = MoveHandle(n, item);
+                on.AppendColor(held == Hold.Move ? bar : Ink(0.24), Rect(move));
+                on.AppendColor(held == Hold.Move ? bar : Ink(0.03), Rect(move.Grow(-Edge)));
+                var (x, y) = (move.X0 + (MoveSide - Apart - Dot) / 2, move.Y0 + (MoveSide - 2 * Apart - Dot) / 2);
+                for (var row = 0; row < 3; row++)
+                for (var column = 0; column < 2; column++)
+                    on.AppendColor(held == Hold.Move ? Rgba(Theme.Now.Page) : Ink(0.85), Rect(x + column * Apart, y + row * Apart, Dot, Dot));
+            }
+            if (isPointedAt && item is TextItem)
+                on.AppendColor(held == Hold.Width ? bar : Ink(0.5), Rect(WidthHandle(n, item)));
+        }
     }
 
     /// <summary>Whether a press at a spot in the view goes to the title and not to what is picked.</summary>
@@ -598,7 +677,7 @@ public sealed partial class Canvas
         const double CaretWide = 1.6;
         var paper = open.Page.Leaf.Paper;
         var (x, y) = Origin(n);
-        var seen = FrameOf(n, open.Item);
+        var seen = ToView(n, open.Item.Place);
         Paint(on, seen.Grow(60), c =>
         {
             c.Translate(x, y);
@@ -628,8 +707,5 @@ public sealed partial class Canvas
             c.Translate(caret.X0, caret.Y0);
             letters.Draw(c);
         });
-        if (open.Cell is null)
-            Frame(on, seen, dashed: true);
-        DrawGrip(on, seen);
     }
 }
