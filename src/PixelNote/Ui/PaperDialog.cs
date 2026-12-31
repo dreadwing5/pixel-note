@@ -21,7 +21,8 @@ sealed class PaperChooser
     ];
     static readonly string[] SpacingNames = ["Narrow", "Medium", "Wide"];
 
-    readonly Action<Paper> changed;
+    readonly string sizeTip;
+    readonly Func<Paper, Paper> changed;
     readonly Gtk.Box kinds = Parts.Across(8),
         colours = Parts.Across(0),
         more = Parts.Across(8);
@@ -29,17 +30,17 @@ sealed class PaperChooser
     public Paper Paper { get; private set; }
     public Gtk.Box Widget { get; }
 
-    public PaperChooser(Paper now, Action<Paper> changed)
+    /// <param name="changed">Is told what was chosen and says what it has become.</param>
+    public PaperChooser(Paper now, string sizeTip, Func<Paper, Paper> changed)
     {
-        (Paper, this.changed) = (now, changed);
+        (Paper, this.sizeTip, this.changed) = (now, sizeTip, changed);
         Widget = Parts.Down(14, kinds, colours, more);
         Fill();
     }
 
     void Set(Paper to)
     {
-        Paper = to;
-        changed(to);
+        Paper = changed(to);
         Fill();
     }
 
@@ -55,28 +56,15 @@ sealed class PaperChooser
         more.Append(
             Parts.Choice(
                 Paper.SizeName ?? $"{Paper.Width / Paper.Millimetre:0} × {Paper.Height / Paper.Millimetre:0} mm",
-                "Size",
+                sizeTip,
                 Parts.Menu([
+                    Parts.Tick(Paper.Infinite, Paper.Endless, () => Set(Paper with { Endless = true })),
                     .. Paper.Sizes.Select(s =>
                         Parts.Tick(s.Name, s.Name == Paper.SizeName, () => Set(Paper with { Width = s.Width, Height = s.Height, Endless = false }))
-                    ),
-                    Parts.Tick("Endless", Paper.Endless, () =>
-                        Set(Paper with { Width = Paper.Sizes[0].Width, Height = Paper.Sizes[0].Height, Endless = true })
                     ),
                 ])
             )
         );
-        if (!Paper.Endless && Paper.Width != Paper.Height)
-        {
-            var wide = Paper.Width > Paper.Height;
-            more.Append(
-                Parts.Choice(
-                    wide ? "Lying" : "Upright",
-                    "Which way up",
-                    Parts.Menu(Parts.Tick("Upright", !wide, () => Turn(wide)), Parts.Tick("Lying", wide, () => Turn(!wide)))
-                )
-            );
-        }
         if (Paper.Kind != PaperKind.Blank)
         {
             var at = Math.Max(0, Array.IndexOf(Paper.Spacings, Paper.Spacing));
@@ -88,12 +76,6 @@ sealed class PaperChooser
                 )
             );
         }
-    }
-
-    void Turn(bool really)
-    {
-        if (really)
-            Set(Paper.Turned());
     }
 
     Gtk.Widget Sample(PaperKind kind, string name)
@@ -121,7 +103,7 @@ sealed class PaperChooser
     }
 }
 
-/// <summary>Changes the paper of the page that is open, and of the whole section if asked.</summary>
+/// <summary>Changes the paper of the page that is open, and of the whole section if asked. The size is always that of the whole section.</summary>
 static class PaperDialog
 {
     const int Wide = 690,
@@ -131,18 +113,22 @@ static class PaperDialog
     {
         if (canvas.CurrentPage is not { } page)
             return;
-        var chooser = new PaperChooser(page.Leaf.Paper, paper =>
+        var chooser = new PaperChooser(page.Leaf.Paper, "Size of the pages in this section", paper =>
         {
-            canvas.SetPaper(page, paper);
+            if (paper.SizeName != page.Leaf.Paper.SizeName)
+                canvas.SetSizeOfAll(paper);
+            else
+                canvas.SetPaper(page, paper);
             Store.Settings.Paper = paper;
             Store.SaveSettings();
+            return page.Leaf.Paper;
         });
-        var all = Gtk.Button.NewWithLabel("Use for all pages of this section");
+        var all = Gtk.Button.NewWithLabel("Apply to the whole section");
         all.Halign = Gtk.Align.Start;
         all.OnClicked += (_, _) =>
         {
             canvas.SetPaperOfAll(chooser.Paper);
-            say("All pages of this section have this paper now");
+            say("The whole section has this paper now");
         };
         all.Kept();
         var inside = Parts.Down(18, chooser.Widget, all);

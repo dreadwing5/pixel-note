@@ -138,13 +138,16 @@ public sealed partial class Canvas
             sheet.Tiles.Clear();
             sheet.Scale = scale;
         }
-        var isSeen = y < ViewHeight && y + places[n].H > 0;
+        // NOTE: over an infinite page there is more of its paper, up to the edge of the view.
+        var above = paper.Endless ? TopRoom : 0;
+        var isSeen = y - above < ViewHeight && y + places[n].H > 0;
         if (isSeen)
         {
-            if (paper.Kind != PaperKind.Real)
+            if (paper.Kind != PaperKind.Real || paper.Endless)
             {
-                on.AppendColor(Rgba(Theme.Now.Line), Rect(x + Shadow, y + Shadow, places[n].W, places[n].H));
-                on.AppendColor(Rgba($"#{paper.Colour:x6}"), Rect(x, y, places[n].W, places[n].H));
+                if (!paper.Endless)
+                    on.AppendColor(Rgba(Theme.Now.Line), Rect(x + Shadow, y + Shadow, places[n].W, places[n].H));
+                on.AppendColor(Rgba($"#{paper.Colour:x6}"), Rect(x, y - above, places[n].W, places[n].H + above));
             }
             foreach (var old in sheet.Old)
                 on.AppendTexture(old.Texture!, Rect(x + old.Part.X0 * Zoom, y + old.Part.Y0 * Zoom, old.Part.Width * Zoom, old.Part.Height * Zoom));
@@ -153,7 +156,10 @@ public sealed partial class Canvas
         var side = TilePixels / density;
         var around = isSeen ? side / 2 : ViewHeight / 2;
         var (firstX, lastX) = (Math.Max(0, (int)(-x / side)), Math.Min((pixelsWide - 1) / TilePixels, (int)((ViewWidth - x) / side)));
-        var (firstY, lastY) = (Math.Max(0, (int)((-y - around) / side)), Math.Min((pixelsHigh - 1) / TilePixels, (int)((ViewHeight + around - y) / side)));
+        var (firstY, lastY) = (
+            Math.Max(paper.Endless ? -1 : 0, (int)Math.Floor((-y - around) / side)),
+            Math.Min((pixelsHigh - 1) / TilePixels, (int)((ViewHeight + around - y) / side))
+        );
         var marking = stroke is { Kind: PenKind.Marker } && strokeOn == page;
         if (marking)
             on.PushBlend(paper.IsDark ? Gsk.BlendMode.Default : Gsk.BlendMode.Multiply);
@@ -162,7 +168,9 @@ public sealed partial class Canvas
         for (var tx = firstX; tx <= lastX; tx++)
         {
             var known = sheet.Tiles.TryGetValue((tx, ty), out var tile);
-            if (!known || tile!.Stale)
+            var (wide, high) = (Math.Min(TilePixels, pixelsWide - tx * TilePixels), Math.Min(TilePixels, pixelsHigh - ty * TilePixels));
+            // NOTE: the last tiles of an infinite page get larger when the view does, without any change to the page.
+            if (!known || tile!.Stale || (tile.Surface.Width, tile.Surface.Height) != (wide, high))
             {
                 // NOTE: a tile that has changed is always made at once, or an edit would be seen to arrive in pieces.
                 if (!known && clock.Elapsed.TotalMilliseconds > TileBudgetMs)
@@ -171,14 +179,7 @@ public sealed partial class Canvas
                     continue;
                 }
                 tile?.Dispose();
-                sheet.Tiles[(tx, ty)] = tile = Make(
-                    page,
-                    tx,
-                    ty,
-                    Math.Min(TilePixels, pixelsWide - tx * TilePixels),
-                    Math.Min(TilePixels, pixelsHigh - ty * TilePixels),
-                    scale
-                );
+                sheet.Tiles[(tx, ty)] = tile = Make(page, tx, ty, wide, high, scale);
             }
             on.AppendTexture(tile.Texture!, Rect(x + tx * side, y + ty * side, tile.Surface.Width / density, tile.Surface.Height / density));
         }
@@ -317,9 +318,13 @@ public sealed partial class Canvas
     void DrawOver(Gtk.Snapshot on)
     {
         foreach (var n in OnScreen())
+        {
+            DrawTitleHint(on, n);
             DrawHits(on, n);
+        }
         if (stroke is not null && strokeOn is not null && stroke.Kind != PenKind.Marker)
             DrawStroke(on, Pages.ToList().IndexOf(strokeOn));
+        DrawPointedAt(on);
         DrawTyping(on);
         DrawPicked(on);
         DrawHand(on);

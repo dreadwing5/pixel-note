@@ -79,7 +79,7 @@ public sealed partial class Canvas
         motion.OnMotion += (_, at) => PointAt(at.X, at.Y);
         motion.OnLeave += (_, _) =>
         {
-            pointer = null;
+            (pointer, pointedAt) = (null, null);
             Redraw();
         };
         window.AddController(motion);
@@ -133,7 +133,9 @@ public sealed partial class Canvas
         if (section is null)
             return;
         ShowCursor();
-        if (Tool == Tool.Erase || y > AddPlace().Y0)
+        var before = pointedAt;
+        pointedAt = Tool == Tool.Text && doing == Doing.Nothing ? BoxAt(FromView(x, y).Page, x, y) : null;
+        if (pointedAt != before || Tool == Tool.Erase || y > AddPlace().Y0)
             Redraw();
     }
 
@@ -145,7 +147,9 @@ public sealed partial class Canvas
         window.SetCursorFromName(
             doing == Doing.Panning ? "grabbing"
             : AddPlace().Holds(x, y) ? "pointer"
+            : doing == Doing.Nothing && GripAt(n, x, y) is not null || doing == Doing.Moving && Tool == Tool.Text ? "move"
             : IsOverTyping(n, px, py) ? "text"
+            : doing == Doing.Nothing && !(pen.IsPen && Tool is not (Tool.Select or Tool.Text)) && IsForTitle(n, x, y) ? "text"
             : Tool switch
             {
                 Tool.Pan => "grab",
@@ -171,7 +175,7 @@ public sealed partial class Canvas
         );
     }
 
-    bool OnPage(int n, double x, double y) => n < places.Length && x >= 0 && y >= 0 && x <= Pages[n].Leaf.Paper.Width && y <= Pages[n].Leaf.Paper.Height;
+    bool OnPage(int n, double x, double y) => n < places.Length && x >= 0 && y >= 0 && Room(n) is var (width, height) && x <= width && y <= height;
 
     void CountClicks(uint time, double x, double y)
     {
@@ -201,6 +205,11 @@ public sealed partial class Canvas
             ShowCursor();
             return;
         }
+        if (button == Primary && GripAt(n, x, y) is { } held)
+        {
+            TakeByGrip(n, held);
+            return;
+        }
         if (IsOverTyping(n, px, py))
         {
             if (button == Primary)
@@ -226,6 +235,11 @@ public sealed partial class Canvas
         }
         if (n >= Pages.Count || !Pages[n].CanChange)
             return;
+        if (Tool is Tool.Select or Tool.Text && IsForTitle(n, x, y))
+        {
+            StartTitle(n);
+            return;
+        }
         switch (Tool)
         {
             case Tool.Select:
@@ -292,8 +306,8 @@ public sealed partial class Canvas
     /// <summary>A spot in the view as a place on one given page, kept inside of it.</summary>
     (double X, double Y) On(int n, double x, double y)
     {
-        var paper = Pages[n].Leaf.Paper;
-        return (Math.Clamp((x + Left - places[n].X) / Zoom, 0, paper.Width), Math.Clamp((y + Top - places[n].Y) / Zoom, 0, paper.Height));
+        var (width, height) = Room(n);
+        return (Math.Clamp((x + Left - places[n].X) / Zoom, 0, width), Math.Clamp((y + Top - places[n].Y) / Zoom, 0, height));
     }
 
     void Release(double x, double y)
@@ -304,6 +318,12 @@ public sealed partial class Canvas
             return;
         switch (done)
         {
+            // NOTE: a click with the mouse on the title writes in it. A pen that touches there means a dot.
+            case Doing.Drawing or Doing.Shaping when !pen.IsPen && dots.Count <= 1 && IsStill(x, y) && IsForTitle(FromView(x, y).Page, x, y):
+                (stroke, strokeOn, shape) = (null, null, []);
+                dots.Clear();
+                StartTitle(FromView(x, y).Page);
+                break;
             case Doing.Drawing:
                 FinishStroke(x, y);
                 break;
@@ -424,8 +444,10 @@ public sealed partial class Canvas
         (stroke, strokeOn) = (null, null);
         dots.Clear();
         var old = page.Leaf;
-        page.Change(old.Write(ink));
+        page.Change(Heading.Keep(old, old.Write(ink)));
         AddToTiles(page, ink);
+        if (Heading.Of(old) != Heading.Of(page.Leaf))
+            Damage(page, [Heading.Place(page.Leaf.Paper)]);
         Remember(page, old, isShown: true);
     }
 

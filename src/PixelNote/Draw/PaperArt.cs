@@ -8,13 +8,26 @@ static class PaperArt
     const double Hair = 0.55,
         Margin = 72,
         DotSize = 0.75,
-        CueShare = 0.28,
         SummaryShare = 0.17;
+
+    /// <summary>How many rows of a pattern go on above an infinite page, where the view shows some more paper.</summary>
+    const int Above = 60;
+
+    /// <summary>Where the lines that go down begin.</summary>
+    static double Top(Paper paper, Area seen) => paper.Endless ? Math.Min(0, seen.Y0) : 0;
 
     /// <param name="cut">Whether the uneven edges and the holes of real paper are cut out. In a PDF the paper is whole.</param>
     public static void Draw(Cairo.Context on, Paper paper, bool cut = true)
     {
-        var (seen, rule) = (on.Clipped(), Tone.Mix(paper.Colour, paper.IsDark ? 0xffffffu : 0x3b5b8cu, paper.IsDark ? 0.17 : 0.26));
+        const double Beyond = 200;
+        var seen = on.Clipped();
+        if (paper.Endless)
+        {
+            // NOTE: an infinite page has no edge, so its lines go on as far as it is being looked at.
+            cut = false;
+            paper = paper with { Width = Math.Max(paper.Width, seen.X1 + Beyond), Height = Math.Max(paper.Height, seen.Y1 + Beyond) };
+        }
+        var rule = Tone.Mix(paper.Colour, paper.IsDark ? 0xffffffu : 0x3b5b8cu, paper.IsDark ? 0.17 : 0.26);
         on.Save();
         if (paper.Kind == PaperKind.Real && cut)
         {
@@ -66,20 +79,23 @@ static class PaperArt
         on.Stroke();
     }
 
-    /// <summary>Where the pattern begins, so that what is left over is the same on both sides.</summary>
-    static double Start(double length, double by) => length % by / 2 is var rest && rest < by * 0.25 ? rest + by / 2 : rest;
+    /// <summary>Where the pattern begins, so that what is left over is the same on both sides. An infinite page has only one side.</summary>
+    static double Start(Paper paper, double length, double by) =>
+        paper.Endless ? by - Above * by
+        : length % by / 2 is var rest && rest < by * 0.25 ? rest + by / 2
+        : rest;
 
     static void Grid(Cairo.Context on, Paper paper, Area seen)
     {
         var by = paper.Spacing * 0.7;
-        foreach (var y in Steps(Start(paper.Height, by), paper.Height, by, seen.Y0, seen.Y1))
+        foreach (var y in Steps(Start(paper, paper.Height, by), paper.Height, by, seen.Y0, seen.Y1))
         {
             on.MoveTo(0, y);
             on.LineTo(paper.Width, y);
         }
-        foreach (var x in Steps(Start(paper.Width, by), paper.Width, by, seen.X0, seen.X1))
+        foreach (var x in Steps(Start(paper, paper.Width, by), paper.Width, by, seen.X0, seen.X1))
         {
-            on.MoveTo(x, 0);
+            on.MoveTo(x, Top(paper, seen));
             on.LineTo(x, paper.Height);
         }
         on.Stroke();
@@ -89,8 +105,8 @@ static class PaperArt
     {
         var by = paper.Spacing * 0.7;
         on.Colour(Tone.Mix(paper.Colour, paper.IsDark ? 0xffffffu : 0x3b5b8cu, paper.IsDark ? 0.34 : 0.5));
-        foreach (var y in Steps(Start(paper.Height, by), paper.Height, by, seen.Y0, seen.Y1))
-        foreach (var x in Steps(Start(paper.Width, by), paper.Width, by, seen.X0, seen.X1))
+        foreach (var y in Steps(Start(paper, paper.Height, by), paper.Height, by, seen.Y0, seen.Y1))
+        foreach (var x in Steps(Start(paper, paper.Width, by), paper.Width, by, seen.X0, seen.X1))
         {
             on.NewSubPath();
             on.Arc(x, y, DotSize, 0, Math.Tau);
@@ -101,7 +117,7 @@ static class PaperArt
     /// <summary>Notes on the right, questions on the left and a summary below.</summary>
     static void Cornell(Cairo.Context on, Paper paper, Area seen)
     {
-        var (cue, bottom) = (paper.Width * CueShare, paper.Height * (1 - SummaryShare));
+        var (cue, bottom) = (paper.UsualWidth * Paper.CueShare, paper.Endless ? paper.Height : paper.Height * (1 - SummaryShare));
         var head = paper.FirstRule!.Value - paper.Spacing;
         Lines(on, paper, seen, bottom - paper.Spacing / 2, cue);
         on.LineWidth = Hair * 2.4;
@@ -204,7 +220,7 @@ static class RealPaper
         PaperArt.Lines(on, paper, seen, paper.Height);
         on.Colour(Tone.Mix(paper.Colour, 0xd0555f, 0.6));
         on.LineWidth = 0.9;
-        on.MoveTo(MarginX, 0);
+        on.MoveTo(MarginX, paper.Endless ? Math.Min(0, seen.Y0) : 0);
         on.LineTo(MarginX, paper.Height);
         on.Stroke();
         if (!cut)

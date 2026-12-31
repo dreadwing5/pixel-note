@@ -42,7 +42,7 @@ I hope this inspires you to make whatever Windows alternative you have been thin
 
 ![Für Elise, written by hand on a music sheet](docs/music.gif)
 
-**Throw it away, and get it back**
+**Delete it, and get it back**
 
 ![A page is crumpled up and thrown away, then brought back](docs/crumple.gif)
 

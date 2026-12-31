@@ -27,7 +27,7 @@ static class NotebookDialog
                     }));
         }
         ShowColours();
-        var paper = new PaperChooser(Store.Settings.Paper, _ => { });
+        var paper = new PaperChooser(Store.Settings.Paper, "Size of the pages", paper => paper);
         var done = Gtk.Button.NewWithLabel("Create");
         done.AddCssClass("suggested-action");
         done.Halign = Gtk.Align.End;

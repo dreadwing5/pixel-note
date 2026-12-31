@@ -1,3 +1,4 @@
+using PixelNote.Data;
 using PixelNote.Draw;
 using PixelNote.Notes;
 
@@ -20,16 +21,20 @@ interface INotebookCommands
 sealed class SidePanel
 {
     public const int Wide = 276;
+
+    /// <summary>What a dragged section begins with, so that it is not taken for a page.</summary>
+    const string SectionMark = "section:";
     const int ThumbWide = 100,
         ThumbTallest = 150,
+        ThumbRoom = 12,
         TallestSections = 260;
 
-    /// <summary>A small picture of a page on the panel, and what the page was when it was drawn.</summary>
-    sealed class Thumb(Page page, Gtk.Widget row, Gtk.Picture picture, Gtk.Label name, Gtk.Image mark)
+    /// <summary>A page on the panel, with a small picture of it in the grid, and what the page was when that was drawn.</summary>
+    sealed class Thumb(Page page, Gtk.Widget row, Gtk.Picture? picture, Gtk.Label name, Gtk.Image mark)
     {
         public Page Page => page;
         public Gtk.Widget Row => row;
-        public Gtk.Picture Picture => picture;
+        public Gtk.Picture? Picture => picture;
         public Gtk.Label Name => name;
         public Gtk.Image Mark => mark;
         public Leaf? Drawn { get; set; }
@@ -39,13 +44,15 @@ sealed class SidePanel
     readonly INotebookCommands window;
     readonly Gtk.Label title = Parts.Words("", "title");
     readonly Gtk.Box sections = Parts.Down(0);
-    readonly Gtk.Button marked;
+    readonly Gtk.Button marked,
+        shape;
+    readonly Gtk.Box all;
     readonly Gtk.Label none = Parts.Wrapped("No page has a bookmark. Ctrl+D adds one.", "quiet", "small");
-    readonly Listing<Page> pages;
     readonly Dictionary<Page, Thumb> thumbs = [];
     readonly List<Page> wanted = [];
     readonly Action refresh;
 
+    Listing<Page> pages;
     Page? here;
     bool onlyMarked;
     (Section? Section, int Pages) listed;
@@ -56,18 +63,23 @@ sealed class SidePanel
     {
         (this.canvas, this.window) = (canvas, window);
         title.Ellipsize = Pango.EllipsizeMode.End;
-        pages = new(page => (Draw(page), true), page => Go(page), grid: true);
+        pages = List();
         marked = Parts.Icon("bookmark", "Only pages with a bookmark", ToggleMarked);
+        shape = Parts.Icon("bullets", "", ToggleShape);
+        ShowShape();
         refresh = Parts.Calm(400, RefreshPages);
 
         var tall = Parts.Scrolled(sections, TallestSections);
         (tall.Vexpand, tall.MarginStart, tall.MarginEnd) = (false, 4, 8);
-        var head = Head("Pages", marked, Parts.Icon("addpage", "New page (Ctrl+N)", () => canvas.AddPage(canvas.Current + 1)));
+        var head = Head("Pages", shape, marked, Parts.Icon("addpage", "New page (Ctrl+N)", () => canvas.AddPage(canvas.Current + 1)));
         head.MarginTop = 10;
         (none.MarginStart, none.MarginEnd) = (16, 12);
         (title.MarginStart, title.MarginEnd) = (16, 12);
         title.MarginBottom = 6;
-        Widget = Parts.Down(0, title, Head("Sections", Parts.Icon("plus", "New section", window.AddSection)), tall, head, none, pages.Widget);
+        all = Parts.Down(0, title, Head("Sections", Parts.Icon("plus", "New section", window.AddSection)), tall, head, none, pages.Widget);
+        // NOTE: as wide as two small pictures need, so that the panel stays the same when the pages become a list.
+        all.SetSizeRequest(2 * (ThumbWide + ThumbRoom), -1);
+        Widget = all;
         canvas.Moved += ShowHere;
         canvas.PagesChanged += Refresh;
         canvas.Edited += _ => refresh();
@@ -86,6 +98,30 @@ sealed class SidePanel
     {
         canvas.GoTo(page);
         canvas.Focus();
+    }
+
+    Listing<Page> List() => new(page => (Draw(page), true), page => Go(page), grid: !Store.Settings.PagesAsList);
+
+    void ShowShape()
+    {
+        var isList = Store.Settings.PagesAsList;
+        ((Gtk.Image)shape.Child!).SetFromIconName(isList ? "pixel-grid-symbolic" : "pixel-bullets-symbolic");
+        shape.TooltipText = isList ? "Show as a grid" : "Show as a list";
+    }
+
+    /// <summary>Changes between small pictures of the pages and only their names.</summary>
+    void ToggleShape()
+    {
+        Store.Settings.PagesAsList = !Store.Settings.PagesAsList;
+        Store.SaveSettings();
+        ShowShape();
+        all.Remove(pages.Widget);
+        thumbs.Clear();
+        wanted.Clear();
+        pages = List();
+        all.Append(pages.Widget);
+        here = null;
+        Refresh();
     }
 
     void ToggleMarked()
@@ -128,104 +164,132 @@ sealed class SidePanel
         open.OnClicked += (_, _) => window.Open(section);
         open.Kept();
 
-        var all = section.Notebook.Sections;
-        var at = all.ToList().IndexOf(section);
-        void Move(int to)
-        {
-            section.Notebook.Move(section, to);
-            Refresh();
-        }
-        var lines = new List<Gtk.Widget>
-        {
-            Parts.Line("rename", "Name and colour", "", () => window.ChangeSection(section)),
-            Parts.Line("export", "Export", "", () => window.ExportSection(section)),
-        };
-        if (at > 0)
-            lines.Add(Parts.Line("up", "Move up", "", () => Move(at - 1)));
-        if (at < all.Count - 1)
-            lines.Add(Parts.Line("down", "Move down", "", () => Move(at + 1)));
-        if (all.Count > 1)
-            lines.Add(Parts.Line("bin", "Throw away", "", () => window.ThrowSection(section)));
-        var row = Parts.Across(0, open, Parts.MenuIcon("more", "More", Parts.Menu([.. lines])));
-        row.AddCssClass("small-icons");
-
-        var drop = Gtk.DropTarget.New(GObject.Type.String, Gdk.DragAction.Move);
-        drop.OnDrop += (_, dropped) =>
-        {
-            if (Dragged(dropped.Value) is not { } page || page.Section == section)
-                return false;
-            // NOTE: later, because this row is replaced while its own drop is still being handled.
-            Parts.Later(0, () => canvas.MovePage(page, section, section.Count));
-            return true;
-        };
-        row.AddController(drop.Kept());
+        var row = Parts.Across(0, open);
+        row.RightClick(
+            () => Widget,
+            () =>
+                [
+                    Parts.Line("settings", "Properties", "", () => window.ChangeSection(section)),
+                    Parts.Line("export", "Export", "", () => window.ExportSection(section)),
+                    // NOTE: a notebook always has a section to write in.
+                    .. section.Notebook.Sections.Count > 1 ? [Parts.Line("bin", "Delete", "", () => window.ThrowSection(section))] : Array.Empty<Gtk.Widget>(),
+                ]
+        );
+        row.AddController(Drag(SectionMark + section.Id));
+        AcceptDrops(
+            row,
+            (dropped, isAfter) =>
+            {
+                if (Dragged(dropped) is { } page && page.Section != section)
+                    return () => canvas.MovePage(page, section, section.Count);
+                if (section.Notebook.Sections.FirstOrDefault(s => SectionMark + s.Id == dropped) is not { } moved || moved == section)
+                    return null;
+                return () =>
+                {
+                    var order = section.Notebook.Sections.ToList();
+                    var (from, to) = (order.IndexOf(moved), order.IndexOf(section) + (isAfter ? 1 : 0));
+                    section.Notebook.Move(moved, from < to ? to - 1 : to);
+                    Refresh();
+                };
+            },
+            upright: true
+        );
         return row;
     }
 
-    Page? Dragged(GObject.Value value) => value.GetString() is { } id ? canvas.Section?.Pages.FirstOrDefault(p => p.Id == id) : null;
+    Page? Dragged(string id) => canvas.Section?.Pages.FirstOrDefault(p => p.Id == id);
 
-    Gtk.Widget Draw(Page page)
+    static Gtk.DragSource Drag(string what, Func<Gdk.Paintable?>? picture = null)
     {
-        var picture = Gtk.Picture.New();
-        (picture.CanShrink, picture.ContentFit) = (true, Gtk.ContentFit.Fill);
-        picture.AddCssClass("thumb");
-        picture.Halign = Gtk.Align.Center;
-        var name = Parts.Words("", "small");
-        (name.Ellipsize, name.Hexpand, name.WidthChars, name.MaxWidthChars) = (Pango.EllipsizeMode.End, true, 6, 6);
-        var mark = Parts.Picture("bookmark");
-        mark.AddCssClass("accent");
-        var section = page.Section;
-        var at = section.IndexOf(page);
-        var menu = Parts.Menu(
-            Parts.Line("rename", "Name", "", () => window.RenamePage(page)),
-            Parts.Line("bookmark", page.Leaf.Marked ? "Remove the bookmark" : "Bookmark", "", () => canvas.Mark(page)),
-            Parts.Line("duplicate", "Duplicate", "", () => canvas.DuplicatePage(page)),
-            Parts.Line("up", "Move up", "", () => canvas.MovePage(page, section, Math.Max(0, section.IndexOf(page) - 1))),
-            Parts.Line("down", "Move down", "", () => canvas.MovePage(page, section, section.IndexOf(page) + 2)),
-            Parts.Line("section", "Move to another section", "", () => window.MovePage(page)),
-            Parts.Line("bin", "Throw away", "", () => window.DeletePage(page))
-        );
-        var under = Parts.Across(2, mark, name, Parts.MenuIcon("more", "More", menu));
-        under.AddCssClass("small-icons");
-        var row = Parts.Down(4, picture, under);
-        row.TooltipText = page.Leaf.Name is { Length: > 0 } called ? called : $"Page {at + 1}";
-        thumbs[page] = new(page, row, picture, name, mark);
-        Show(thumbs[page]);
-        row.Look("here", page == here);
-
         var drag = Gtk.DragSource.New();
         drag.Actions = Gdk.DragAction.Move;
-        drag.OnPrepare += (_, _) => Gdk.ContentProvider.NewForValue(new GObject.Value(page.Id));
+        drag.OnPrepare += (_, _) => Gdk.ContentProvider.NewForValue(new GObject.Value(what));
         drag.OnDragBegin += (_, _) =>
         {
-            if (picture.GetPaintable() is { } seen)
+            if (picture?.Invoke() is { } seen)
                 drag.SetIcon(seen, ThumbWide / 2, ThumbWide / 2);
         };
-        row.AddController(drag.Kept());
+        return drag.Kept();
+    }
+
+    /// <summary>Lets pages and sections be dropped on a row, and shows on which side of it they would go.</summary>
+    /// <param name="act">Says what a drop does, or null if it does nothing.</param>
+    /// <param name="upright">Whether the rows lie below each other.</param>
+    static void AcceptDrops(Gtk.Widget row, Func<string, bool, Action?> act, bool upright)
+    {
+        var (before, after) = upright ? ("above", "below") : ("before", "after");
         var drop = Gtk.DropTarget.New(GObject.Type.String, Gdk.DragAction.Move);
-        // NOTE: a page let go on the left half of another goes before it, and on the right half after it.
-        bool IsAfter(double x) => x > row.GetWidth() / 2.0;
-        void Point(double? x)
+        bool IsAfter(double x, double y) => upright ? y > row.GetHeight() / 2.0 : x > row.GetWidth() / 2.0;
+        void Point(bool? isAfter)
         {
-            row.Look("before", x is { } left && !IsAfter(left));
-            row.Look("after", x is { } right && IsAfter(right));
+            row.Look(before, isAfter == false);
+            row.Look(after, isAfter == true);
         }
         drop.OnMotion += (_, to) =>
         {
-            Point(to.X);
+            Point(IsAfter(to.X, to.Y));
             return Gdk.DragAction.Move;
         };
         drop.OnLeave += (_, _) => Point(null);
         drop.OnDrop += (_, dropped) =>
         {
             Point(null);
-            if (Dragged(dropped.Value) is not { } moved || moved == page)
+            if (dropped.Value.GetString() is not { } what || act(what, IsAfter(dropped.X, dropped.Y)) is not { } move)
                 return false;
-            var to = section.IndexOf(page) + (IsAfter(dropped.X) ? 1 : 0);
-            Parts.Later(0, () => canvas.MovePage(moved, section, to));
+            // NOTE: later, because this row is replaced while its own drop is still being handled.
+            Parts.Later(0, move);
             return true;
         };
         row.AddController(drop.Kept());
+    }
+
+    Gtk.Widget Draw(Page page)
+    {
+        var isList = Store.Settings.PagesAsList;
+        var name = Parts.Words("", isList ? "plain" : "small");
+        (name.Ellipsize, name.Hexpand, name.WidthChars, name.MaxWidthChars) = (Pango.EllipsizeMode.End, true, 6, 6);
+        var mark = Parts.Picture("bookmark");
+        mark.AddCssClass("accent");
+        Gtk.Picture? picture = null;
+        Gtk.Box row;
+        if (isList)
+        {
+            row = Parts.Across(6, name, mark);
+            row.AddCssClass("page-line");
+        }
+        else
+        {
+            picture = Gtk.Picture.New();
+            (picture.CanShrink, picture.ContentFit) = (true, Gtk.ContentFit.Fill);
+            picture.AddCssClass("thumb");
+            picture.Halign = Gtk.Align.Center;
+            var under = Parts.Across(2, mark, name);
+            under.AddCssClass("page-name");
+            row = Parts.Down(4, picture, under);
+        }
+        var section = page.Section;
+        row.TooltipText = page.Leaf.Name is { Length: > 0 } called ? called : $"Page {section.IndexOf(page) + 1}";
+        thumbs[page] = new(page, row, picture, name, mark);
+        Show(thumbs[page]);
+        row.Look("here", page == here);
+        row.RightClick(
+            () => Widget,
+            () =>
+                [
+                    Parts.Line("rename", "Rename", "", () => window.RenamePage(page)),
+                    Parts.Line("bookmark", page.Leaf.Marked ? "Remove the bookmark" : "Bookmark", "", () => canvas.Mark(page)),
+                    Parts.Line("duplicate", "Duplicate", "", () => canvas.DuplicatePage(page)),
+                    Parts.Line("section", "Move", "", () => window.MovePage(page)),
+                    Parts.Line("bin", "Delete", "", () => window.DeletePage(page)),
+                ]
+        );
+        row.AddController(Drag(page.Id, () => picture?.GetPaintable()));
+        AcceptDrops(
+            row,
+            (dropped, isAfter) =>
+                Dragged(dropped) is { } moved && moved != page ? () => canvas.MovePage(moved, section, section.IndexOf(page) + (isAfter ? 1 : 0)) : null,
+            upright: isList
+        );
         return row;
     }
 
@@ -245,6 +309,8 @@ sealed class SidePanel
         var (leaf, number) = (thumb.Page.Leaf, thumb.Page.Section.IndexOf(thumb.Page) + 1);
         thumb.Name.SetText(leaf.Name == "" ? $"{number}" : $"{number}  {leaf.Name}");
         thumb.Mark.Visible = leaf.Marked;
+        if (thumb.Picture is null)
+            return;
         var tall = Math.Min(ThumbTallest, ThumbWide * leaf.Paper.Height / leaf.Paper.Width);
         thumb.Picture.SetSizeRequest(ThumbWide, (int)tall);
         if (ReferenceEquals(thumb.Drawn, leaf) || !thumb.Row.IsAncestor(Widget) && thumb.Drawn is not null || wanted.Contains(thumb.Page))
@@ -269,7 +335,7 @@ sealed class SidePanel
             if (!thumbs.TryGetValue(page, out var thumb) || page.Section != canvas.Section)
                 continue;
             using var small = PageArt.Small(page, ThumbWide, Widget.GetScaleFactor(), ThumbTallest);
-            thumb.Picture.SetPaintable(Canvas.ToTexture(small));
+            thumb.Picture?.SetPaintable(Canvas.ToTexture(small));
             thumb.Drawn = page.Leaf;
         }
     }

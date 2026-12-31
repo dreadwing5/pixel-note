@@ -1,3 +1,5 @@
+using PixelNote.Notes;
+
 namespace PixelNote.Ui;
 
 /// <summary>What the bars and menus can ask of the window.</summary>
@@ -8,7 +10,6 @@ interface ICommands
     void AddPage();
     void ShowPaper();
     void MarkPage();
-    void RenamePage();
     void DuplicatePage();
     void DeletePage();
     void Export();
@@ -32,10 +33,14 @@ sealed class TopBar
         (Tool.Erase, "erase", "Erase (E)"),
     ];
 
+    const int TitleChars = 18;
+
     readonly Canvas canvas;
-    readonly Gtk.Label where = Parts.Words("", "serif"),
+    readonly Gtk.Label title = Parts.Words("", "serif"),
         number = Parts.Words("", "quiet", "small"),
         scale = Parts.Words("", "quiet", "small");
+    readonly Gtk.Button rename = Gtk.Button.New();
+    readonly Gtk.Entry entry = Gtk.Entry.New();
     readonly Gtk.Box place,
         tools = Parts.Across(2),
         end;
@@ -43,13 +48,26 @@ sealed class TopBar
     readonly Dictionary<Tool, Gtk.Button> buttons = [];
     readonly Gtk.WindowHandle handle = Gtk.WindowHandle.New();
 
+    /// <summary>The page that is being renamed in the bar.</summary>
+    Page? named;
+
     public Gtk.Widget Widget => handle;
+    public bool IsRenaming => named is not null;
 
     public TopBar(Canvas canvas, ICommands window)
     {
         this.canvas = canvas;
-        (where.Ellipsize, where.MaxWidthChars) = (Pango.EllipsizeMode.End, 18);
-        place = Parts.Across(10, where, number);
+        (title.Ellipsize, title.MaxWidthChars) = (Pango.EllipsizeMode.End, TitleChars);
+        rename.SetChild(title);
+        rename.AddCssClass("title-button");
+        (rename.Valign, rename.FocusOnClick) = (Gtk.Align.Center, false);
+        rename.OnClicked += (_, _) => Rename();
+        (entry.Valign, entry.Visible, entry.MaxWidthChars, entry.WidthChars) = (Gtk.Align.Center, false, TitleChars, TitleChars);
+        entry.OnActivate += (_, _) => EndRename(keep: true);
+        var focus = Gtk.EventControllerFocus.New();
+        focus.OnLeave += (_, _) => EndRename(keep: true);
+        entry.AddController(focus);
+        place = Parts.Across(6, rename, entry, number);
         place.MarginStart = 8;
         foreach (var (tool, icon, tip) in Tools)
             tools.Append(buttons[tool] = Parts.Icon(icon, tip, () => canvas.Use(tool)));
@@ -66,9 +84,8 @@ sealed class TopBar
             zoom,
             Parts.Line("fit", "Fit width", "Ctrl+0", canvas.FitWidth),
             mark,
-            Parts.Line("rename", "Name this page", "F2", window.RenamePage),
-            Parts.Line("duplicate", "Duplicate this page", "", window.DuplicatePage),
-            Parts.Line("bin", "Throw this page away", "Ctrl+Backspace", window.DeletePage),
+            Parts.Line("duplicate", "Duplicate", "", window.DuplicatePage),
+            Parts.Line("bin", "Delete", "Ctrl+Backspace", window.DeletePage),
             Parts.Line("export", "Export", "Ctrl+E", window.Export),
             Parts.Line("print", "Print", "Ctrl+P", window.Print),
             Parts.Line("full", "Full screen", "F11", window.FullScreen),
@@ -79,7 +96,6 @@ sealed class TopBar
             Parts.Icon("picture", "Add a picture (Ctrl+Shift+I)", window.AddPicture),
             Parts.MenuIcon("table", "Add a table", TableMenu(window.AddTable)),
             Parts.Icon("paper", "Paper: size, colour and lines", window.ShowPaper),
-            Parts.Icon("addpage", "New page (Ctrl+N)", window.AddPage),
             Parts.MenuIcon("more", "More", menu)
         );
 
@@ -151,10 +167,42 @@ sealed class TopBar
     {
         if (canvas.Section is not { } section || canvas.CurrentPage is not { } page)
             return;
-        where.SetText(section.Name);
-        where.TooltipText = $"{section.Notebook.Name} / {section.Name}";
+        if (named is not null && named != page)
+            EndRename(keep: true);
+        title.SetText(page.Leaf.Name is { Length: > 0 } name ? name : "Untitled");
+        title.Look("quiet", page.Leaf.Name == "");
+        rename.TooltipText = "Rename (F2)";
+        number.TooltipText = $"{section.Notebook.Name} / {section.Name}";
         number.SetText($"{canvas.Current + 1} / {section.Pages.Count}");
         mark.Say("bookmark", page.Leaf.Marked ? "Remove the bookmark" : "Bookmark");
+    }
+
+    /// <summary>Lets the user change the title of the page right where it stands.</summary>
+    public void Rename()
+    {
+        if (canvas.CurrentPage is not { CanChange: true } page || IsRenaming)
+            return;
+        canvas.FinishTyping();
+        named = page;
+        entry.SetText(page.Leaf.Title);
+        entry.PlaceholderText = page.Leaf.Name is { Length: > 0 } name ? name : "Untitled";
+        (rename.Visible, entry.Visible) = (false, true);
+        entry.GrabFocus();
+        entry.SelectRegion(0, -1);
+    }
+
+    public void EndRename(bool keep)
+    {
+        if (named is not { } page)
+            return;
+        // NOTE: let go of first, because hiding the field takes the keyboard from it, which ends up here again.
+        named = null;
+        var name = entry.GetText().Trim();
+        (rename.Visible, entry.Visible) = (true, false);
+        if (keep && name != page.Leaf.Title)
+            canvas.SetTitle(page, name);
+        if (canvas.Section is not null)
+            canvas.Focus();
     }
 
     void ShowTool()

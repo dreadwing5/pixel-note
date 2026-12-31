@@ -10,6 +10,9 @@ public sealed record Leaf
 
     public int Version { get; init; } = Newest;
     public string Title { get; init; } = "";
+
+    /// <summary>Whether the title was put at the top of the page while there was room for it, so that it stays when something is drawn over it.</summary>
+    public bool Headed { get; init; }
     public DateTime Created { get; init; } = DateTime.UtcNow;
     public DateTime Changed { get; init; } = DateTime.UtcNow;
     public bool Marked { get; init; }
@@ -51,16 +54,24 @@ public sealed record Leaf
 
     public Leaf Write(params ReadOnlySpan<Stroke> strokes) => this with { Ink = [.. Ink, .. strokes] };
 
-    /// <summary>An endless page is a little longer than what is on it, and never shorter than an ordinary one.</summary>
+    /// <summary>How far to the right and down there is something on the page.</summary>
+    public (double Right, double Bottom) Reach()
+    {
+        var areas = Items.Select(i => i.Place).Concat(Ink.Select(s => s.Bounds)).ToList();
+        return areas.Count == 0 ? (0, 0) : (areas.Max(a => a.X1), areas.Max(a => a.Y1));
+    }
+
+    /// <summary>An infinite page is a little larger than what is on it, and never smaller than an ordinary one.</summary>
     public Leaf Fitted()
     {
         const double Spare = 240,
             Step = 120;
         if (!Paper.Endless)
             return this;
-        var bottom = Items.Select(i => i.Place.Y1).Concat(Ink.Select(s => s.Bounds.Y1)).DefaultIfEmpty(0).Max();
-        var height = Math.Max(Paper.Width * Paper.Sizes[0].Height / Paper.Sizes[0].Width, Math.Ceiling((bottom + Spare) / Step) * Step);
-        return height == Paper.Height ? this : this with { Paper = Paper with { Height = height } };
+        double Enough(double used, double least) => Math.Max(least, Math.Ceiling((used + Spare) / Step) * Step);
+        var (right, bottom) = Reach();
+        var (width, height) = (Enough(right, Paper.Sizes[0].Width), Enough(bottom, Paper.Sizes[0].Height));
+        return (width, height) == (Paper.Width, Paper.Height) ? this : this with { Paper = Paper with { Width = width, Height = height } };
     }
 
     /// <summary>The parts of the page that look different on another version of it. Null means all of it.</summary>
@@ -69,6 +80,8 @@ public sealed record Leaf
         if (before.Paper != Paper)
             return null;
         var areas = new List<Area>();
+        if (before.Title != Title || Heading.Of(before) != Heading.Of(this))
+            areas.Add(Heading.Place(Paper));
         if (!ReferenceEquals(before.Ink, Ink))
         {
             var (old, now) = (before.Ink.ToHashSet(), Ink.ToHashSet());

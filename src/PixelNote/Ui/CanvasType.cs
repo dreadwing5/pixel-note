@@ -34,7 +34,13 @@ public sealed partial class Canvas
     }
 
     const uint BlinkMs = 530;
-    const double EdgeReach = 5;
+    const double EdgeReach = 5,
+        FrameRoom = 5,
+        NarrowestFrame = 40,
+        GripHigh = 12;
+
+    /// <summary>How far a new text begins over the place that was clicked, as a share of its size.</summary>
+    const double Up = 0.7;
 
     readonly Gtk.IMMulticontext words = Gtk.IMMulticontext.New();
     Typing? typing;
@@ -107,13 +113,12 @@ public sealed partial class Canvas
     /// <summary>Starts a new text at a place, as wide as a box if one was dragged open.</summary>
     void StartTyping(int n, double x, double y, Area? wide)
     {
-        const double NarrowestBox = 30,
-            Up = 0.7;
+        const double NarrowestBox = 30;
         var look = Choices.Look;
         var paper = Pages[n].Leaf.Paper;
         var item = wide is { Width: > NarrowestBox } box
             ? new TextItem { HasWidth = true, Place = box }
-            : new TextItem { Place = new(Math.Min(x, paper.Width - 80), y - look.Size * Up, x, y) };
+            : new TextItem { Place = new(Math.Min(x, Room(n).Width - 80), y - look.Size * Up, x, y) };
         Begin(new(Pages[n], PageArt.Fit(item with { Text = Passage.Empty(look) }, paper), Pages[n].Leaf, new(Passage.Empty(look)), null));
     }
 
@@ -130,7 +135,6 @@ public sealed partial class Canvas
     /// <summary>Goes on typing at the end of the lowest text on this page, or starts one at its top. For someone who has no hand on the mouse.</summary>
     public void TypeOn()
     {
-        const double First = 90;
         if (CurrentPage is not { } page || IsTyping)
             return;
         page.Load();
@@ -138,7 +142,16 @@ public sealed partial class Canvas
         if (page.Leaf.Items.OfType<TextItem>().MaxBy(t => t.Place.Y1) is { } last)
             StartTyping(current, last, last.Place.X1, last.Place.Y1);
         else
-            StartTyping(current, First, First, null);
+            TypeBelow(current);
+    }
+
+    /// <summary>Starts a text right below the title.</summary>
+    void TypeBelow(int n)
+    {
+        if (Tool != Tool.Text)
+            Use(Tool.Text);
+        var (x, y) = Heading.Below(Pages[n].Leaf.Paper);
+        StartTyping(n, x, y + Choices.Look.Size * Up, null);
     }
 
     static Passage TextIn(Item item, (int Row, int Column)? cell) =>
@@ -261,6 +274,7 @@ public sealed partial class Canvas
 
     public void FinishTyping()
     {
+        EndTitle(keep: true);
         if (typing is not { } open)
             return;
         typing = null;
@@ -278,6 +292,89 @@ public sealed partial class Canvas
             Remember(open.Page, open.Before);
         ToolChanged?.Invoke();
         Redraw();
+    }
+
+    // ---- Moving a text while the text tool is in hand ----
+
+    /// <summary>The text or table under the pointer, which shows a bar to move it by.</summary>
+    Item? pointedAt;
+
+    /// <summary>The frame around a text in the view.</summary>
+    Area FrameOf(int n, Item item)
+    {
+        var frame = item.Place.Grow(FrameRoom);
+        return ToView(n, frame with { X1 = Math.Max(frame.X1, frame.X0 + NarrowestFrame) });
+    }
+
+    /// <summary>The bar on top of the frame.</summary>
+    static Area GripOn(Area frame) => new(frame.X0 - 1, frame.Y0 - GripHigh, frame.X1 + 1, frame.Y0);
+
+    static bool HasGrip(Item item) => item is TextItem or TableItem;
+
+    /// <summary>The text or table at a spot in the view, counting its frame and its bar.</summary>
+    Item? BoxAt(int n, double x, double y)
+    {
+        if (Pages.ElementAtOrDefault(n) is not { CanChange: true } page || n < run.First || n > run.Last)
+            return null;
+        bool Holds(Item item) => FrameOf(n, item) is var frame && (frame.Holds(x, y) || GripOn(frame).Holds(x, y));
+        return typing is { } open && open.Page == page && Holds(open.Item) ? open.Item : page.Leaf.Items.LastOrDefault(i => HasGrip(i) && Holds(i));
+    }
+
+    /// <summary>The text or table that a press at a spot in the view takes hold of: by its bar, or by its frame while it is being typed.</summary>
+    Item? GripAt(int n, double x, double y)
+    {
+        const double Inside = 3,
+            Outside = 4;
+        if (typing is null && Tool != Tool.Text || BoxAt(n, x, y) is not { } item)
+            return null;
+        var frame = FrameOf(n, item);
+        if (GripOn(frame).Holds(x, y))
+            return item;
+        var isEdge = frame.Grow(Outside).Holds(x, y) && !frame.Grow(-Inside).Holds(x, y);
+        return isEdge && item is TextItem && item.Id == typing?.Item.Id ? item : null;
+    }
+
+    void TakeByGrip(int n, Item item)
+    {
+        var page = Pages[n];
+        FinishTyping();
+        // NOTE: what was just typed is on the page as a newer item, and an empty text is not there at all.
+        if (page.Leaf.Items.FirstOrDefault(i => i.Id == item.Id) is not { } now)
+            return;
+        SetPick(new(page, [now], []));
+        doing = Doing.Moving;
+        ShowCursor();
+        Parts.Later(EdgeScrollMs, ScrollAtEdge);
+    }
+
+    /// <summary>Shows how to take hold of the text under the pointer.</summary>
+    void DrawPointedAt(Gtk.Snapshot on)
+    {
+        if (pointedAt is not { } item || Tool != Tool.Text || doing != Doing.Nothing || picked is not null || item.Id == typing?.Item.Id)
+            return;
+        var n = Pages.ToList().FindIndex(p => p.Leaf.Items.Contains(item));
+        if (n < run.First || n > run.Last)
+            return;
+        Frame(on, FrameOf(n, item), dashed: true);
+        DrawGrip(on, FrameOf(n, item));
+    }
+
+    static void DrawGrip(Gtk.Snapshot on, Area frame)
+    {
+        const double Dot = 2,
+            Apart = 5;
+        var bar = GripOn(frame);
+        on.AppendColor(Rgba(Theme.Now.Bar), Rect(bar));
+        var (x, y) = (Math.Round(bar.Middle.X), Math.Round(bar.Middle.Y));
+        for (var i = -2; i <= 2; i++)
+            on.AppendColor(Rgba(Theme.Now.Page), Rect(x + i * Apart - Dot / 2, y - Dot / 2, Dot, Dot));
+    }
+
+    /// <summary>Whether a press at a spot in the view goes to the title and not to what is picked.</summary>
+    bool IsForTitle(int n, double x, double y)
+    {
+        var (px, py) = ((x + Left - places[n].X) / Zoom, (y + Top - places[n].Y) / Zoom);
+        return HandleAt(x, y) is null && !IsPicked(n, px, py) && IsOnTitle(n, px, py);
     }
 
     bool IsOverTyping(int n, double x, double y) =>
@@ -498,14 +595,10 @@ public sealed partial class Canvas
     {
         if (typing is not { } open || Pages.ToList().IndexOf(open.Page) is var n && n < 0)
             return;
-        const double Room = 5,
-            CaretWide = 1.6;
+        const double CaretWide = 1.6;
         var paper = open.Page.Leaf.Paper;
         var (x, y) = Origin(n);
-        var frame = open.Item.Place.Grow(Room);
-        if (open.Item is TextItem { HasWidth: false })
-            frame = frame with { X1 = Math.Max(frame.X1, frame.X0 + 40) };
-        var seen = frame.Scaled(Zoom, 0, 0).Moved(x, y);
+        var seen = FrameOf(n, open.Item);
         Paint(on, seen.Grow(60), c =>
         {
             c.Translate(x, y);
@@ -537,5 +630,6 @@ public sealed partial class Canvas
         });
         if (open.Cell is null)
             Frame(on, seen, dashed: true);
+        DrawGrip(on, seen);
     }
 }

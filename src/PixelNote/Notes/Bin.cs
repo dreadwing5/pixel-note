@@ -41,7 +41,7 @@ public static class Bin
         // NOTE: what was thrown away is still there, so it is offered under the name of its folder, and put into a notebook of its own.
         catch (Exception e) when (e is System.Text.Json.JsonException or IOException or InvalidDataException)
         {
-            const string Found = "Found in the bin";
+            const string Found = "Found in the trash";
             if (Directory.EnumerateDirectories(folder).FirstOrDefault() is not { } inside)
                 return null;
             var kind =

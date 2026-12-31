@@ -44,6 +44,14 @@ sealed class Finder
         Say("");
     }
 
+    /// <summary>Puts a button at the end of the field, in the middle of its height.</summary>
+    public void PutBeside(Gtk.Widget button)
+    {
+        (entry.Hexpand, entry.Valign) = (true, Gtk.Align.Center);
+        Widget.Remove(entry);
+        Widget.Prepend(Parts.Across(8, entry, button));
+    }
+
     public void Focus()
     {
         entry.GrabFocus();

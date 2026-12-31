@@ -137,11 +137,11 @@ static class Dialogs
             Tallest = 420,
             Room = 24;
         var list = Parts.Down(6);
-        var empty = Gtk.Button.NewWithLabel("Empty the bin");
+        var empty = Gtk.Button.NewWithLabel("Empty the trash");
         var all = Parts.Down(14, list, empty);
         (all.MarginStart, all.MarginEnd, all.MarginTop, all.MarginBottom) = (Room, Room, 8, Room);
         empty.Halign = Gtk.Align.Start;
-        var dialog = Sheet("Bin", Parts.Scrolled(all, Tallest), Wide);
+        var dialog = Sheet("Trash", Parts.Scrolled(all, Tallest), Wide);
         void Fill()
         {
             list.Empty();
@@ -174,7 +174,7 @@ static class Dialogs
             Parts.Go(
                 async () =>
                 {
-                    if (await Choose(over, "Empty the bin?", "What is in it cannot be brought back.", null, "empty", ("empty", "Empty the bin")) != "empty")
+                    if (await Choose(over, "Empty the trash?", "What is in it cannot be brought back.", null, "empty", ("empty", "Empty the trash")) != "empty")
                         return;
                     Bin.Empty();
                     emptied();

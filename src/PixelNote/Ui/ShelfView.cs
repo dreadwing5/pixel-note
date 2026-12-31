@@ -29,6 +29,7 @@ sealed class ShelfView
     readonly Gtk.Window window;
     readonly IShelfCommands commands;
     readonly CatMind mind = new();
+    readonly Gtk.Box column;
     Scene scene = Scene.For(Theme.Now);
     int frame;
 
@@ -48,17 +49,15 @@ sealed class ShelfView
         shelf.AddCssClass("shelf");
 
         finder.Widget.Hexpand = true;
-        var bin = Parts.Icon("bin", "Bin", commands.ShowBin);
-        bin.Valign = Gtk.Align.Start;
-        var find = Parts.Across(8, finder.Widget, bin);
-        find.MarginTop = 24;
+        finder.PutBeside(Parts.Icon("bin", "Trash", commands.ShowBin));
+        finder.Widget.MarginTop = 24;
         // NOTE: the list of found pages scrolls by itself, inside a column that scrolls as well, so it needs a height.
         finder.Changed += () =>
         {
             shelf.Visible = finder.Words == "";
             finder.Widget.SetSizeRequest(-1, finder.Words == "" ? -1 : TallestHits);
         };
-        var column = Parts.Down(0, Banner(), find, shelf);
+        column = Parts.Down(0, Banner(), finder.Widget, shelf);
         (column.MarginTop, column.MarginBottom, column.MarginStart, column.MarginEnd) = (8, 32, 32, 32);
         var clamp = Adw.Clamp.New();
         (clamp.MaximumSize, clamp.TighteningThreshold, clamp.Child) = (Column + 64, Column + 64, column);
@@ -129,24 +128,21 @@ sealed class ShelfView
         cover.Kept();
 
         var status = Parts.Wrapped(When.Say(LastOpened(notebook)), "quiet", "small");
-        (status.Hexpand, status.MarginStart, status.MarginTop) = (true, 4, 4);
-        var folder = Parts.Line("folder", "Show in folder", "", () =>
-            Gtk.FileLauncher.New(Gio.FileHelper.NewForPath(notebook.Folder)).OpenContainingFolderAsync(window)
+        (status.Hexpand, status.MarginStart) = (true, 4);
+        status.MarginTop = 12;
+        var card = Parts.Down(0, cover, status);
+        card.RightClick(
+            () => column,
+            () =>
+                [
+                    Parts.Line("settings", "Properties", "", () => commands.ChangeNotebook(notebook)),
+                    Parts.Line("export", "Export", "", () => commands.ExportNotebook(notebook)),
+                    Parts.Line("folder", "Show in folder", "", () =>
+                        Gtk.FileLauncher.New(Gio.FileHelper.NewForPath(notebook.Folder)).OpenContainingFolderAsync(window)
+                    ),
+                    Parts.Line("bin", "Delete", "", () => commands.ThrowNotebook(notebook)),
+                ]
         );
-        var menu = Parts.MenuIcon(
-            "more",
-            "More",
-            Parts.Menu(
-                Parts.Line("rename", "Name and colour", "", () => commands.ChangeNotebook(notebook)),
-                Parts.Line("export", "Export", "", () => commands.ExportNotebook(notebook)),
-                folder,
-                Parts.Line("bin", "Throw away", "", () => commands.ThrowNotebook(notebook))
-            )
-        );
-        menu.Valign = Gtk.Align.Start;
-        var line = Parts.Across(0, status, menu);
-        line.MarginTop = 8;
-        var card = Parts.Down(0, cover, line);
         card.SetSizeRequest(CoverWide + 8, -1);
         card.Valign = Gtk.Align.Start;
         return card;

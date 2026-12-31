@@ -73,7 +73,13 @@ public sealed class StorageTests : IDisposable
                 Marked = true,
                 Items = [text, table, picture],
                 Ink = ink,
-                Paper = new Paper { Kind = PaperKind.Real, Colour = 0xfbeed8 }.Turned(),
+                Paper = new Paper
+                {
+                    Kind = PaperKind.Real,
+                    Colour = 0xfbeed8,
+                    Width = 842,
+                    Height = 595,
+                },
             }
         );
 
