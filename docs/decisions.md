@@ -10,13 +10,13 @@ What was chosen, why, what it costs, and when to look at it again. Newest first.
 
 **Trade-off.** Pages made before this may have notes in that place. The title and the date are left out there, so nothing is covered, and the title is only in the bar. A page remembers in `headed` that its title was there first, so underlining it does not hide it. A title written by hand is not read, so it does not name the page.
 
-## 2026-12-31: Texts are moved by a few dots
+## 2026-12-31: Texts have two handles and no frame
 
-**Decision.** With the text tool, a text or table under the mouse shows six faint dots left of its first line. Dragging them moves it. There is no frame around it, and the dots are gone while letters are typed.
+**Decision.** With the text tool, a text has a handle left of its first line, which moves it, and a thin grip on its right edge, which makes it narrower or wider. The words wrap again while it is dragged, and the letters keep their size. The grip only shows under the mouse. The handle also stays while the text is typed, and typing goes on where it was. A table has only the handle, as its columns have their own edges.
 
-**Why.** While a text was being typed, a drag only chose letters, so it seemed to be fixed in place. A bar and a frame as in OneNote were tried first, and the owner found them distracting.
+**Why.** The owner wants texts to work as in OneNote, with less to look at. A bar and a frame were tried first and were distracting, and faint dots were too hard to see.
 
-**Trade-off.** The dots only show up once the mouse moves over the text.
+**Trade-off.** The handle covers a little of what is left of a text while it is typed. The grip has to be found with the mouse.
 
 ## 2026-12-31: Infinite pages, one at a time
 
